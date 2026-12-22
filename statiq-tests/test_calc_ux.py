@@ -16,10 +16,10 @@ async def main():
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(HTML); await pg.evaluate("localStorage.clear(); localStorage.setItem('statiq-lang','de')"); await pg.reload(); await pg.wait_for_timeout(500)
         # Live-Ergebnis direkt nach dem Laden
-        check('Ergebnis sofort sichtbar (ohne Klick auf Berechnen)', await pg.is_visible('#beam-results') and await pg.inner_text('#b-res-Mmax')=='28.13', await pg.inner_text('#b-res-Mmax'))
+        check('Ergebnis sofort sichtbar (ohne Klick auf Berechnen)', await pg.is_visible('#beam-results') and await pg.inner_text('#b-res-Mmax')=='28,13', await pg.inner_text('#b-res-Mmax'))
         check('Berechnen-Knopf ausgeblendet, kein Hinweis „laufend berechnet“ mehr', not await pg.is_visible('#tab-beam .run-btn') and not await pg.is_visible('#tab-beam .live-note') and 'laufend' not in await pg.inner_text('#tab-beam .col-out'))
         await pg.fill('#bL','6'); await pg.wait_for_timeout(450)
-        m=float(await pg.inner_text('#b-res-Mmax'))
+        m=float((await pg.inner_text('#b-res-Mmax')).replace(',','.'))
         # q = 5 auf 0…5 m, F = 10 bei 2,5 m, L = 6 m: max M unter F (Querkraft wechselt dort das Vorzeichen)
         RA=25*3.5/6+10*3.5/6; ref=RA*2.5-5*2.5**2/2
         check('Eingabe ändern → Ergebnis rechnet nach (L = 6 m)', abs(m-ref)<0.006, f'{m} / {ref}')
@@ -49,7 +49,7 @@ async def main():
         check('Kopfzeile: Ordner-Symbol ist ein Link zu den Rechenblättern (kein Menü, keine Ansicht „Gespeichert“)', await pg.evaluate("!document.getElementById('proj-btn').hasAttribute('aria-haspopup') && document.getElementById('proj-panel').hidden"))
         await pg.click('#pick-btn:visible, #k5-hcrumb:visible'); await pg.keyboard.press('Escape'); check('Escape schließt das Menü', not await pg.evaluate("document.getElementById('k5-menu').classList.contains('open')"))
         await pg.evaluate("showTab('cont')"); await pg.wait_for_timeout(400)
-        check('Durchlaufträger startet mit Gleichlast und Ergebnis', await pg.evaluate("parseFloat(document.getElementById('cont-Mmax').textContent)")>15)
+        check('Durchlaufträger startet mit Gleichlast und Ergebnis', await pg.evaluate("parseFloat(document.getElementById('cont-Mmax').textContent.replace(',', '.'))")>15)
         # kompakte Lasten
         await pg.evaluate("showTab('beam')"); await pg.wait_for_timeout(300)
         st=await pg.evaluate("[...document.querySelectorAll('#beam-point-list .load-item, #beam-dist-list .load-item')].map(i=>[i.classList.contains('cmp'), i.classList.contains('open'), i.querySelector('.load-sum').textContent])")
@@ -58,7 +58,7 @@ async def main():
         check('Klick auf die Kopfzeile klappt auf', await pg.is_visible('#beam-point-list .load-item-body input'))
         await pg.fill('#beam-point-list .load-item-body input >> nth=0','20'); await pg.wait_for_timeout(450)
         st=await pg.evaluate("[document.querySelector('#beam-point-list .load-sum').textContent, document.getElementById('b-res-A').textContent]")
-        check('Eingabe in der Last: Kurzfassung und Ergebnis folgen', st[0].startswith('F = 20 kN') and abs(float(st[1])-(25*3.5/6+20*3.5/6))<0.006, st)
+        check('Eingabe in der Last: Kurzfassung und Ergebnis folgen', st[0].startswith('F = 20 kN') and abs(float(st[1].replace(',','.'))-(25*3.5/6+20*3.5/6))<0.006, st)
         await pg.evaluate("addLoad('beam','point')"); await pg.wait_for_timeout(100)
         st=await pg.evaluate("[...document.querySelectorAll('#beam-point-list .load-item')].map(i=>i.classList.contains('open'))")
         check('Neue Last ist aufgeklappt, offene bleibt offen', st==[True,True], st)

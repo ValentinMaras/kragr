@@ -725,6 +725,7 @@ window.MULY_LANG = {
 "print":"Imprimir / guardar como PDF",
 "back":"Volver a los datos",
 "checkInput":"Compruebe los datos",
+"einGr":"{0} debe estar entre {1} y {2} {3}",
 "sumOk":"Todas las comprobaciones cumplen · aprovechamiento máx. {0} %",
 "mobOk":"Todas las comprobaciones cumplen · máx. {0} %",
 "mobOkS":"máx. {0} %",
@@ -1156,6 +1157,9 @@ window.MULY_LANG = {
 "pc047":"S355GP (355 N/mm²)"
 },
 "ttx": {
+"H ist größer als V + A′·c′·cot φ: Die Last steht so schräg, dass der Boden keinen Grundbruchwiderstand mehr hat (Beiwerte = 0).":"H es mayor que V + A′·c′·cot φ: la carga está tan inclinada que el suelo ya no ofrece resistencia al hundimiento (coeficientes = 0).",
+"Die Normalkraft liegt außerhalb der Wand (e ≥ l/2): Die Wand kippt, es bleibt keine überdrückte Fläche. Mehr Auflast, längere Wand oder weniger Horizontalkraft.":"El esfuerzo normal queda fuera del muro (e ≥ l/2): el muro vuelca y no queda zona comprimida. Más carga vertical, un muro más largo o menos fuerza horizontal.",
+"Neigung unter 45° (h_ap zu groß für die Stützweite)":"pendiente inferior a 45° (h_ap demasiado grande para la luz)",
 "zusammen {} Ø {} = {} cm²":"en total {} Ø {} = {} cm²",
 "Bewehrung in drei Lagen: {} Stäbe in der 1. Lage, {} in der 2., {} in der 3. Lage darüber":"Armadura en tres capas: {} barras en la 1.ª capa, {} en la 2.ª, {} en la 3.ª capa encima",
 "Nutzhöhe bis zum Schwerpunkt aller Lagen (gleiche Ø): d = d<sub>1</sub> − (n<sub>2</sub> + 2·n<sub>3</sub>)/n·(Ø + a<sub>v</sub>) = {} − ({} + 2·{})/{}·{} = <b>{} mm</b>":"Canto útil hasta el centro de gravedad de todas las capas (mismo Ø): d = d<sub>1</sub> − (n<sub>2</sub> + 2·n<sub>3</sub>)/n·(Ø + a<sub>v</sub>) = {} − ({} + 2·{})/{}·{} = <b>{} mm</b>",

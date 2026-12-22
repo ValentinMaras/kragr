@@ -50,9 +50,9 @@ async def main():
         lc=await pg.evaluate("[...document.querySelectorAll('#diag-svg-cant text')].map(t=>t.textContent)")
         await pg.evaluate("showTab('cont')"); await pg.wait_for_timeout(400)
         ld=await pg.evaluate("[...document.querySelectorAll('#diag-svg-cont text')].map(t=>t.textContent)")
-        check('calc Einfeldträger: Feldmoment positiv (28.1), Einheit M [kNm]', '28.1' in lb and '-28.1' not in lb and 'M [kNm]' in lb, lb)
-        check('calc Kragarm: Einspannmoment negativ (-37.5)', '-37.5' in lc, lc)
-        check('calc Durchlaufträger: Stützmoment -15.6 und beide Feldmomente 8.8 beschriftet', '-15.6' in ld and ld.count('8.8')>=2, ld)
+        check('calc Einfeldträger: Feldmoment positiv (28.1), Einheit M [kNm]', '28,1' in lb and '-28,1' not in lb and 'M [kNm]' in lb, lb)
+        check('calc Kragarm: Einspannmoment negativ (-37.5)', '-37,5' in lc, lc)
+        check('calc Durchlaufträger: Stützmoment -15.6 und beide Feldmomente 8.8 beschriftet', '-15,6' in ld and ld.count('8,8')>=2, ld)
 
         # size: alle Modi, keine Beschriftung außerhalb, fachliche Stichproben
         await pg.goto(U+'size.html'); await pg.evaluate("localStorage.clear();localStorage.setItem('statiq-lang','de')"); await pg.reload(); await pg.wait_for_timeout(300)

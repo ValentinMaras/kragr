@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- kragr·size v0.7.57 -->
+<!-- kragr·size v0.7.58 -->
 <html lang="de" data-kpage="size">
 <head>
   <meta charset="UTF-8" />
@@ -1600,6 +1600,7 @@ window.kragrK5Page = function(K){
 </script>
 <script src="k5/pdf.js" defer></script>
 <script src="k5/undo.js"></script>
+<script src="k5/feld.js"></script>
 <style>/* size v0.7.43: Abbildungen im Rechenweg am Handy bis fast an den Kartenrand (Zugkraftdeckungsbild: Schrift 6 → gut 7 px) */
 @media (max-width:560px){
   #details .st-f > div:has(> svg.k-wide) { margin-left:-37px !important; margin-right:-12px !important; padding-left:0 !important; padding-right:0 !important; }
@@ -3875,6 +3876,7 @@ const I18N = { "de": {
 "print":"Drucken / als PDF speichern",
 "back":"Zurück zur Eingabe",
 "checkInput":"Bitte Eingaben prüfen",
+"einGr":"{0} muss zwischen {1} und {2} {3} liegen",
 "sumOk":"Alle Nachweise erfüllt · größte Ausnutzung {0} %",
 "mobOk":"Alle Nachweise erfüllt · max. {0} %",
 "mobOkS":"max. {0} %",
@@ -4366,7 +4368,7 @@ function fitSvgText(root=document){
 if(LANG!=='de'){ let _fitP=0; const _fitMO=new MutationObserver(()=>{ if(_fitP) return; _fitP=requestAnimationFrame(()=>{ _fitP=0; fitSvgText(); }); });
   const _fitGo=()=>_fitMO.observe(document.body,{childList:true,subtree:true,characterData:true}); document.body ? _fitGo() : document.addEventListener('DOMContentLoaded',_fitGo); }
 
-const SIZE_VERSION = '0.7.57';
+const SIZE_VERSION = '0.7.58';
 document.getElementById('ver').textContent = 'v' + SIZE_VERSION;
 
 // ══════════════════════════════════════════════════
@@ -4374,7 +4376,8 @@ document.getElementById('ver').textContent = 'v' + SIZE_VERSION;
 // ══════════════════════════════════════════════════
 const $ = id => document.getElementById(id);
 const num = id => parseFloat(String($(id)?.value).replace(',', '.'));
-const deNum = (v, d=2) => { const r=(+v + Math.sign(+v)*1e-9).toFixed(d); return LANG==='en' ? r : r.replace('.', ','); };   // korrekte Rundung von Halbwerten
+const deNum = (v, d=2) => { if(!Number.isFinite(+v)) return +v===Infinity ? '∞' : +v===-Infinity ? '−∞' : '–';   // nie „NaN“ oder „Infinity“ zeigen (size v0.7.58)
+  const r=(+v + Math.sign(+v)*1e-9).toFixed(d); return LANG==='en' ? r : r.replace('.', ','); };   // korrekte Rundung von Halbwerten
 const esc = v => String(v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const areaBar = ds => Math.PI*ds*ds/4;   // mm²
 
@@ -5418,7 +5421,35 @@ const NICHT_ENTHALTEN = 'Zugkraftdeckung bei Durchlaufträgern und Einzellasten,
 let LAST = null;
 let MAT = 'beton';
 let STMODE = 'traeger';
-function run(){ applyNA(); if(MAT==='stahl') (STMODE==='anschluss' ? runAnschluss() : STMODE==='fuss' ? runFP() : STMODE==='schweiss' ? runSW() : runStahl()); else if(MAT==='holz') (HOMODE==='verbindung' ? runHV() : HOMODE==='bauteil' ? runHolz() : runHX()); else if(MAT==='grund') runGrund(); else if(MAT==='mauer') runMauer(); else if(MAT==='wasser') runWasser(); else if(MAT==='bauph') runBauph(); else runBeton(); save(); renderPos(); if(typeof mlRefresh==='function') mlRefresh(); if(typeof updatePick==='function'){ updatePick(); updateFoldSums(); } }
+// Eingabegrenzen (size v0.7.58): offensichtlich unsinnige Werte abfangen, bevor gerechnet wird (früher NaN, Infinity oder ein hängender Tab).
+// Bewusst weit: Grenzen sind keine Normregel, sie sollen nur Tippfehler und falsche Einheiten auffangen. Rest: Auffanggrenze nach Einheit.
+const EIN_GR = {
+  'in-b':[5,2000], 'in-h':[4,1000], 'in-l':[0.1,200], 'in-sw':[1,200], 'in-s':[1,200], 'sd-L':[0.5,200], 'wj-L':[1,1e6], 'wp-Hg':[-20,5000],
+  'hv-d':[1,60], 'br-b':[20,2000], 'br-h':[20,5000], 'mh-l':[0.1,100], 'mh-h':[0.5,50],
+  ...Object.fromEntries('in-l1 in-l2 in-l3 in-n2 su-n sz-n zk-nd zk-ng zk-no'.split(' ').map(k=>[k,[0,40]])),
+  ...Object.fromEntries('an-n1 an-n2 an-nw zb-n1 zb-n2 ls-n1 ls-nv ls-nh hv-m'.split(' ').map(k=>[k,[1,30]])),
+  'to-nl':[0,100], 'hv-n':[1,60], 'gb-n':[1,200] };
+const EIN_EINH = [[/\[cm\]/,5000],[/\[mm\]/,50000],[/\[m\]/,1e5],[/\[kNm?(\/m²?)?\]/,1e6]];
+function einAktiv(e){   // gehört zum gewählten Nachweis (zugeklappte Karten zählen mit)
+  for(let x=e; x && x!==document.body; x=x.parentElement) if(getComputedStyle(x).display==='none' && !(x.parentElement && x.parentElement.classList.contains('closed'))) return false;
+  return true;
+}
+function eingabeGrenzen(){
+  const bad=[];
+  document.querySelectorAll('.col-in input[type=number][id]').forEach(e=>{
+    e.removeAttribute('aria-invalid');
+    const v=num(e.id), lab=e.closest('.field')?.querySelector('label'); if(!lab || e.disabled || !Number.isFinite(v) && e.id!=='wp-Hg') return;
+    let g=EIN_GR[e.id]; if(!g){ const u=EIN_EINH.find(([re])=>re.test(lab.textContent)); if(!u) return; g=[-u[1],u[1]]; }
+    if(e.id==='in-h' && MAT==='beton' && (TYP==='balken' || TYP==='unterzug')) g=[15,1000];   // darunter bleibt für zwei Bewehrungslagen kein Hebelarm
+    if(v>=g[0] && v<=g[1]) return;
+    if(!einAktiv(e)) return;
+    e.setAttribute('aria-invalid','true');
+    const h=lab.innerHTML, u=(lab.textContent.match(/\[([^\]]+)\]/)||[])[1]||'', name=h.replace(/\s*\[[\s\S]*$/,'').replace(/\s*\((?![\s\S]*\[)[\s\S]*$/,'').trim();
+    bad.push(tx('einGr', name, deNum(g[0],g[0]%1?1:0), deNum(g[1],0), u).trim());
+  });
+  return bad;
+}
+function run(){ applyNA(); const gr=eingabeGrenzen(); if(gr.length){ if(MAT==='beton') lagenUI(); showBad(gr); } else if(MAT==='stahl') (STMODE==='anschluss' ? runAnschluss() : STMODE==='fuss' ? runFP() : STMODE==='schweiss' ? runSW() : runStahl()); else if(MAT==='holz') (HOMODE==='verbindung' ? runHV() : HOMODE==='bauteil' ? runHolz() : runHX()); else if(MAT==='grund') runGrund(); else if(MAT==='mauer') runMauer(); else if(MAT==='wasser') runWasser(); else if(MAT==='bauph') runBauph(); else runBeton(); save(); renderPos(); if(typeof mlRefresh==='function') mlRefresh(); if(typeof updatePick==='function'){ updatePick(); updateFoldSums(); } }
 function setStMode(m){ STMODE=m; showMat(); run(); }
 function showBad(bad){
   if(PROBE){ PROBE.C=null; return; }
@@ -7404,7 +7435,7 @@ function grundbruch(o){
   const vb=1-0.3*r, vd=1+r*Math.sin(ph), vc=(vd*Nd0-1)/(Nd0-1);
   const m = strip ? 2 : (2+bp/ap)/(1+bp/ap);
   const base=o.V+A*o.c/tp, t=o.H/base;
-  const id=(1-t)**m, ib=(1-t)**(m+1), ic=(id*Nd0-1)/(Nd0-1);
+  const tk=Math.min(t,1), id=(1-tk)**m, ib=(1-tk)**(m+1), ic=t<1 ? (id*Nd0-1)/(Nd0-1) : 0;   // t ≥ 1: Last zu schräg, kein Widerstand
   const Nb=Nb0*vb*ib, Nd=Nd0*vd*id, Nc=Nc0*vc*ic;
   const qg=o.g2*bs*Nb, qd=o.g1*o.d*Nd, qc=o.c*Nc, Rk = t<1 ? A*(qg+qd+qc) : 0;
   return { bp, ap, A, bs, r, Nd0, Nb0, Nc0, vb, vd, vc, m, t, id, ib, ic, Nb, Nd, Nc, qg, qd, qc, Rk, strip };
@@ -7420,6 +7451,7 @@ function grundbruchSteps(o, G, Vd){
       : _L`Formbeiwerte mit b′/a′ = ${deNum(G.r,3)}: ν<sub>b</sub> = 1 − 0,3·b′/a′ = ${deNum(G.vb,3)} · ν<sub>d</sub> = 1 + b′/a′·sin φ = ${deNum(G.vd,3)} · ν<sub>c</sub> = ${deNum(G.vc,3)}`,
     o.H>0 ? _L`Neigungsbeiwerte (H parallel zu b′, m = ${deNum(G.m,3)}): H/(V + A′·c′·cot φ) = ${f1(o.H)}/(${f1(o.V)} + ${f(G.A)}·${f1(o.c)}·${deNum(1/Math.tan(rad(o.phi)),3)}) = ${deNum(G.t,3)} → i<sub>d</sub> = (1 − ${deNum(G.t,3)})<sup>m</sup> = ${deNum(G.id,3)} · i<sub>b</sub> = (1 − ${deNum(G.t,3)})<sup>m+1</sup> = ${deNum(G.ib,3)} · i<sub>c</sub> = ${deNum(G.ic,3)}`
           : tt('Keine Horizontalkraft: i<sub>b</sub> = i<sub>d</sub> = i<sub>c</sub> = 1'),
+    ...(G.t>=1 ? [tt('H ist größer als V + A′·c′·cot φ: Die Last steht so schräg, dass der Boden keinen Grundbruchwiderstand mehr hat (Beiwerte = 0).')] : []),
     H(tt('Grundbruchwiderstand: Breiten-, Tiefen- und Kohäsionsglied')),
     `σ<sub>0f</sub> = γ<sub>2</sub>·b′·N<sub>b</sub> + γ<sub>1</sub>·d·N<sub>d</sub> + c′·N<sub>c</sub> = ${f1(o.g2)}·${f(G.bs)}·${f(G.Nb)} + ${f1(o.g1)}·${f(o.d)}·${f(G.Nd)} + ${f1(o.c)}·${f(G.Nc)} = ${f1(G.qg)} + ${f1(G.qd)} + ${f1(G.qc)} = <b>${f1(G.qg+G.qd+G.qc)} kN/m²</b>`,
     `R<sub>n,k</sub> = A′·σ<sub>0f</sub> = <b>${f1(G.Rk)} kN${G.strip?'/m':''}</b> · R<sub>n,d</sub> = R<sub>n,k</sub>/γ<sub>R,v</sub> = ${f1(G.Rk)}/${deNum(o.gRv||GR.gRv,2)} = <b>${f1(G.Rk/(o.gRv||GR.gRv))} kN${G.strip?'/m':''}</b>`,
@@ -8140,7 +8172,8 @@ function nachweiseMH(I){
     `σ<sub>d</sub> = N<sub>Ed</sub>/(t·l<sub>c</sub>) = ${f1(I.N)}/(${I.t}·${f(lc)}) = ${f3(sd)} N/mm²`,
     `f<sub>vk</sub> = f<sub>vk0</sub> + 0,4·σ<sub>d</sub> = ${f3(fvk0+0.4*sd)} ≤ 0,065·f<sub>b</sub> = ${f3(fvlt)} → <b>${f3(fvk)} N/mm²</b> · f<sub>vd</sub> = f<sub>vk</sub>/1,5 = ${f3(fvd)} N/mm²`,
     H(tt('Schubtragfähigkeit über die überdrückte Länge')),
-    `V<sub>Rd</sub> = f<sub>vd</sub>·t·l<sub>c</sub> = ${f3(fvd)}·${I.t}·${f(lc)} = <b>${f1(VRd)} kN</b> ${I.V<=VRd?'≥':'<'} V<sub>Ed</sub> = ${f1(I.V)} kN`],
+    `V<sub>Rd</sub> = f<sub>vd</sub>·t·l<sub>c</sub> = ${f3(fvd)}·${I.t}·${f(lc)} = <b>${f1(VRd)} kN</b> ${I.V<=VRd?'≥':'<'} V<sub>Ed</sub> = ${f1(I.V)} kN`,
+    ...(lc>0 ? [] : [tt('Die Normalkraft liegt außerhalb der Wand (e ≥ l/2): Die Wand kippt, es bleibt keine überdrückte Fläche. Mehr Auflast, längere Wand oder weniger Horizontalkraft.')])],
     note:tt('Haftscherfestigkeit nach deutschem NA. Reibung (0,4·σ<sub>d</sub>) und die Grenze 0,065·f<sub>b</sub> folgen der EN; die NA-Nachweise für Steinzugversagen und Schubschlankheit sind nicht enthalten.') });
   return { C, ok:C.every(c=>c.ok), Mb, e, lc, sd, smax, fvk, fvd, VRd };
 }
@@ -9174,7 +9207,7 @@ function figAK(I, res){
 
 // ── Satteldach- und Pultdachträger (6.4.2, 6.4.3) ──
 function readSD(){ return { M:hxMat(), name:$('sd-name').value, form:$('sd-form').value, L:num('sd-L'), b:num('sd-b'), h0:num('sd-h0'), hap:num('sd-hap'), q:num('sd-q') }; }
-function validateSD(I){ const bad=[]; if(!(I.L>0 && I.b>0)) bad.push('L, b > 0'); if(!(I.h0>0 && I.hap>I.h0)) bad.push('0 < h_0 < h_ap'); if(!(I.q>0)) bad.push('q_Ed > 0'); if(!I.M.bsh) bad.push(tt('Brettschichtholz wählen')); return bad; }
+function validateSD(I){ const bad=[]; if(!(I.L>0 && I.b>0)) bad.push('L, b > 0'); if(!(I.h0>0 && I.hap>I.h0)) bad.push('0 < h_0 < h_ap'); else if((I.hap-I.h0)/((I.form==='sattel'?I.L/2:I.L)*1000)>=1) bad.push(tt('Neigung unter 45° (h_ap zu groß für die Stützweite)')); if(!(I.q>0)) bad.push('q_Ed > 0'); if(!I.M.bsh) bad.push(tt('Brettschichtholz wählen')); return bad; }
 // Höhe h(x) [mm] und Moment M(x) [kNm] (x in m vom niedrigen Auflager)
 const sdGeo = I => { const sat=I.form==='sattel', run=sat?I.L/2:I.L, ta=(I.hap-I.h0)/(run*1000);
   return { sat, ta, al:Math.atan(ta), h:x=> sat ? I.h0 + ta*1000*Math.min(x, I.L-x) : I.h0 + ta*1000*x, M:x=> I.q*x*(I.L-x)/2 }; };
@@ -10644,7 +10677,7 @@ function nachweisePZ(I){
     note: !Y.ok ? tt('μ > 0,296: Druckzone zu stark beansprucht — Platte dicker ausführen.') : ay<Y.Areq ? tt('Engerer Stababstand oder größerer Durchmesser.') : '' });
   return { C, ok:C.every(c=>c.ok), lx, ly, eps, kx, ky, nx, ny, mx, my, dx, dy, X, Y, ax, ay };
 }
-function pzEta(e, R){ return R.ok ? e : Math.max(e, R.mu/0.296); }
+function pzEta(e, R){ return R.ok ? e : Math.max(Number.isFinite(e)?e:0, R.mu/0.296); }
 function figPZ(I, res){
   let s=paSvg(470, 280, tt('Zweiachsig gespannte Platte'));
   const sc=Math.min(200/res.ly, 170/res.lx), x0=80, y0=50, W=res.ly*sc, Hh=res.lx*sc;

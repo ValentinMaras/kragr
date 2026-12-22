@@ -56,7 +56,7 @@ function run(cfg){
       w = sid==='cant' ? ctx.computeDeflectionCant(sid,m.M,Lr) : ctx.computeDeflection(sid,m.M,Lr);
     }
     out={M:m.M,Q:m.Q,N:m.N,ts:m.ts||null,w,x0:m.x0,x1:m.x1}; }
-  const txt={}; Object.keys(els).forEach(k=>{ if(els[k].textContent) txt[k]=els[k].textContent; });
+  const txt={}; Object.keys(els).forEach(k=>{ if(els[k].textContent) txt[k]=String(els[k].textContent).replace(/^(-?\d+),(\d+)$/, '$1.$2'); });
   const msgs=(get('msg-'+sid).innerHTML||'');
   return {err,out,txt,msgs,table:(get('cont-reactions-body').innerHTML||'')};
 }

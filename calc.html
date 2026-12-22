@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- kragr v0.11.57 -->
+<!-- kragr v0.11.58 -->
 <html lang="de" data-kpage="calc">
 <head>
   <meta charset="UTF-8" />
@@ -1891,6 +1891,7 @@ window.kragrK5Page = function(K){
 </style>
 <script src="k5/pdf.js" defer></script>
 <script src="k5/undo.js"></script>
+<script src="k5/feld.js"></script>
 </head>
 <body>
 
@@ -2040,7 +2041,7 @@ window.kragrK5Page = function(K){
   <div class="hdr-tools">
     <button class="proj-btn" id="proj-btn" type="button" onclick="toggleProj(event)" data-st="none"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M2.6 5.6c0-.9.7-1.6 1.6-1.6h3.4l1.7 1.9h6.5c.9 0 1.6.7 1.6 1.6v7.4c0 .9-.7 1.6-1.6 1.6H4.2c-.9 0-1.6-.7-1.6-1.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="pb-tx">Projekte</span><span class="pb-dot" aria-hidden="true"></span></button>
     <button type="button" class="ueb-hdr" id="ueb-btn" aria-pressed="false" onclick="mulyUebClick()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 9.5 12 5l10 4.5-10 4.5z"/><path d="M6 11.6v4.1c0 1.5 2.7 2.8 6 2.8s6-1.3 6-2.8v-4.1"/><path d="M22 9.5v5.2"/></svg></button>
-    <span class="version">v0.11.57</span>
+    <span class="version">v0.11.58</span>
     <select class="lang-sel" id="lang-sel" aria-label="Sprache / Language" onchange="setCalcLang(this.value)"><option value="en">EN</option><option value="de">DE</option><option value="fr">FR</option><option value="es">ES</option></select>
   </div>
 </header>
@@ -2573,7 +2574,7 @@ function showToast(text, type='error'){
   document.body.appendChild(t);
   setTimeout(()=>{ t.style.opacity='0'; setTimeout(()=>t.remove(), 300); }, 3500);
 }
-const STATIQ_VERSION = '0.11.57';   // App- und SDF-Version (SDF vor 0.8 trägt immer '0.5.5')
+const STATIQ_VERSION = '0.11.58';   // App- und SDF-Version (SDF vor 0.8 trägt immer '0.5.5')
 const DEG = Math.PI / 180;
 const loads = { beam:{point:[],dist:[],horiz:[],temp:[]}, cant:{point:[],dist:[],horiz:[],temp:[]} };
 let uid = 0;
@@ -3352,6 +3353,7 @@ function contSupportSVG(sx, y, type, side, sz=1, sp={}){
 function drawContinuous() {
   const svg=document.getElementById('cont-svg'); if(!svg) return;
   const lay=contLayout(), Ltotal=lay.Ltot;
+  if(!(Ltotal>0) || lay.segs.some(sg=>!(sg.L>0))) return;   // ungültige Länge: letzte Skizze stehen lassen, Meldung kommt aus der Berechnung
   const PAD=24, bY=52, beamH=7;
   const svgW=Math.max(280, PAD*2+lay.segs.length*60);
   svg.setAttribute('width', svgW);
@@ -3467,7 +3469,8 @@ const absMaxOf = arr => Math.max(0, ...arr.map(Math.abs));
 // Wert mit dem größten Betrag (mit Vorzeichen)
 const signedMaxOf = arr => arr.reduce((m,v)=>Math.abs(v)>Math.abs(m)?v:m, 0);
 const r4 = arr => arr.map(v=>+(+v).toFixed(4));
-const fmt2 = v => (Math.abs(v)<5e-4 ? 0 : v).toFixed(2);
+const fmt2 = v => (Math.abs(v)<5e-4 ? 0 : v).toFixed(2);   // Rohtext mit Punkt (wird gespeichert)
+const dz = s => calcLang==='en' ? String(s) : String(s).replace('.', ',');   // Anzeige mit Dezimalzeichen der Sprache (calc v0.11.58)
 
 // Schnappschuss der letzten erfolgreichen Berechnung je System (sys: beam|cant|cont|frame).
 // Speichern nimmt diesen Stand, nicht die Eingabefelder zum Zeitpunkt des Klicks —
@@ -3499,12 +3502,12 @@ function calculateBeam() {
   const [rA,rB]=res.reac;
   // Auflagerkräfte = Kräfte des Lagers auf das Tragwerk: H → +, V ↑ +
   // (wie Rahmen-Tabelle und Bericht; bis v0.8.2 stand bei H die Summe der Horizontallasten, also −H)
-  document.getElementById('b-res-A').textContent=fmt2(rA.V);
-  document.getElementById('b-res-B').textContent=fmt2(rB.V);
-  document.getElementById('b-res-HA').textContent=fmt2(rA.H);
-  document.getElementById('b-res-Mmax').textContent=absMaxOf(res.fine.M).toFixed(2);
-  document.getElementById('b-res-Qmax').textContent=absMaxOf(res.fine.Q).toFixed(2);
-  document.getElementById('b-res-Nmax').textContent=absMaxOf(res.fine.N).toFixed(2);
+  document.getElementById('b-res-A').textContent=dz(fmt2(rA.V));
+  document.getElementById('b-res-B').textContent=dz(fmt2(rB.V));
+  document.getElementById('b-res-HA').textContent=dz(fmt2(rA.H));
+  document.getElementById('b-res-Mmax').textContent=dz(absMaxOf(res.fine.M).toFixed(2));
+  document.getElementById('b-res-Qmax').textContent=dz(absMaxOf(res.fine.Q).toFixed(2));
+  document.getElementById('b-res-Nmax').textContent=dz(absMaxOf(res.fine.N).toFixed(2));
   document.getElementById('beam-results').classList.remove('hidden');
   const o=lineArrays(res,-1,-1,true);
   drawBeam();
@@ -3536,12 +3539,12 @@ function calculateCantilever() {
   const iMax=res.fine.M.reduce((k,v,i,a)=>Math.abs(v)>Math.abs(a[k])?i:k,0), Mmax=res.fine.M[iMax]||0;
   // Lagerkräfte der Einspannung auf den Kragarm: H → +, V ↑ +, M ↺ +
   // (bis v0.8.2 stand bei M das Schnittmoment an der Einspannung, bei H −H)
-  document.getElementById('c-res-V').textContent=fmt2(rA.V);
-  document.getElementById('c-res-HA').textContent=fmt2(rA.H);
-  document.getElementById('c-res-M').textContent=fmt2(rA.M);
-  document.getElementById('c-res-Mmax').textContent=(Math.abs(Mmax)<5e-4?0:Mmax).toFixed(2);
-  document.getElementById('c-res-Qmax').textContent=absMaxOf(res.fine.Q).toFixed(2);
-  document.getElementById('c-res-Nmax').textContent=absMaxOf(res.fine.N).toFixed(2);
+  document.getElementById('c-res-V').textContent=dz(fmt2(rA.V));
+  document.getElementById('c-res-HA').textContent=dz(fmt2(rA.H));
+  document.getElementById('c-res-M').textContent=dz(fmt2(rA.M));
+  document.getElementById('c-res-Mmax').textContent=dz((Math.abs(Mmax)<5e-4?0:Mmax).toFixed(2));
+  document.getElementById('c-res-Qmax').textContent=dz(absMaxOf(res.fine.Q).toFixed(2));
+  document.getElementById('c-res-Nmax').textContent=dz(absMaxOf(res.fine.N).toFixed(2));
   document.getElementById('cant-results').classList.remove('hidden');
   const o=lineArrays(res,1,-1,false);
   drawCantilever();
@@ -3595,14 +3598,14 @@ function calculateContinuous() {
   if(!res){ calcError('cont', lay.hinges.length ? 'mechanism' : 'calcError'); return; }
   showCalcMsgs('cont', warns.map(text=>({type:'warn', text})));
 
-  document.getElementById('cont-Mmax').textContent=absMaxOf(res.fine.M).toFixed(2);
-  document.getElementById('cont-Qmax').textContent=absMaxOf(res.fine.Q).toFixed(2);
+  document.getElementById('cont-Mmax').textContent=dz(absMaxOf(res.fine.M).toFixed(2));
+  document.getElementById('cont-Qmax').textContent=dz(absMaxOf(res.fine.Q).toFixed(2));
 
   // Auflagertabelle: V und Moment über dem Lager (Zug unten +); bei Einspannung das Einspannmoment
   const tbody=document.getElementById('cont-reactions-body');
   const supportNames=['A','B','C','D','E','F','G','H'];
-  const Msup = (r,i) => { const m=res.at(xs[i]).M; return Math.abs(m)<5e-5 ? '—' : m.toFixed(2)+' kNm'; };
-  tbody.innerHTML=res.reac.map((r,i)=>`<tr><td>${supportNames[i]||('S'+i)}</td><td>${r.V.toFixed(2)}</td><td>${Msup(r,i)}</td></tr>`).join('');
+  const Msup = (r,i) => { const m=res.at(xs[i]).M; return Math.abs(m)<5e-5 ? '—' : dz(m.toFixed(2))+' kNm'; };
+  tbody.innerHTML=res.reac.map((r,i)=>`<tr><td>${supportNames[i]||('S'+i)}</td><td>${dz(r.V.toFixed(2))}</td><td>${Msup(r,i)}</td></tr>`).join('');
 
   document.getElementById('cont-results').classList.remove('hidden');
   const o=lineArrays(res,-1,-1,true);
@@ -3951,6 +3954,7 @@ function drawFrame(){
   const hB=parseFloat(document.getElementById('fHB')?.value)||h;
   const gab=frameGable(b,hA,hB); gableUI(); _gableB=b;   // Bezugsbreite für gableSyncB
   const hMax=Math.max(hA,hB,h, gab ? gab.yF : 0);
+  if(!(b>0 && h>0 && hA>0 && hB>0)) return;   // ungültige Maße: letzte Skizze stehen lassen
 
   const SVG_W=320, PAD=40;
   const SVG_H_frame=220;
@@ -4295,12 +4299,12 @@ function buildSDF(){
   const hinges = lc ? lc.hinges : frameHinges.map(hg=>({member:hg.member, pos:hg.pos}));
 
   // Collect results if available
-  const Mmax = document.getElementById('f-res-Mmax')?.textContent;
-  const Qmax = document.getElementById('f-res-Qmax')?.textContent;
-  const Nmax = document.getElementById('f-res-Nmax')?.textContent;
+  const Mmax = document.getElementById('f-res-Mmax')?.textContent.replace(',', '.');
+  const Qmax = document.getElementById('f-res-Qmax')?.textContent.replace(',', '.');
+  const Nmax = document.getElementById('f-res-Nmax')?.textContent.replace(',', '.');
   const reactions = [];
   document.querySelectorAll('#frame-reactions-body tr').forEach(tr=>{
-    const cells=[...tr.querySelectorAll('td')].map(td=>td.textContent);
+    const cells=[...tr.querySelectorAll('td')].map(td=>td.textContent.replace(',', '.'));
     if(cells.length) reactions.push({support:cells[0],H:cells[1],V:cells[2],M:cells[3]});
   });
 
@@ -4481,17 +4485,17 @@ function renderSavedTab(){
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:12px">
         <div style="background:var(--bg);border-radius:8px;padding:8px;text-align:center">
           <div style="font-size:10px;color:var(--text-muted);font-family:JetBrains Mono,monospace">M<sub>max</sub></div>
-          <div style="font-size:15px;font-weight:700;color:var(--text)">${sdf.results.Mmax.toFixed(1)}</div>
+          <div style="font-size:15px;font-weight:700;color:var(--text)">${dz(sdf.results.Mmax.toFixed(1))}</div>
           <div style="font-size:10px;color:var(--text-muted)">kNm</div>
         </div>
         <div style="background:var(--bg);border-radius:8px;padding:8px;text-align:center">
           <div style="font-size:10px;color:var(--text-muted);font-family:JetBrains Mono,monospace">Q<sub>max</sub></div>
-          <div style="font-size:15px;font-weight:700;color:var(--text)">${sdf.results.Qmax.toFixed(1)}</div>
+          <div style="font-size:15px;font-weight:700;color:var(--text)">${dz(sdf.results.Qmax.toFixed(1))}</div>
           <div style="font-size:10px;color:var(--text-muted)">kN</div>
         </div>
         <div style="background:var(--bg);border-radius:8px;padding:8px;text-align:center">
           <div style="font-size:10px;color:var(--text-muted);font-family:JetBrains Mono,monospace">N<sub>max</sub></div>
-          <div style="font-size:15px;font-weight:700;color:var(--text)">${sdf.results.Nmax.toFixed(1)}</div>
+          <div style="font-size:15px;font-weight:700;color:var(--text)">${dz(sdf.results.Nmax.toFixed(1))}</div>
           <div style="font-size:10px;color:var(--text-muted)">kN</div>
         </div>
       </div>
@@ -4625,13 +4629,13 @@ function renderReport(name, sdf){
 
   // Verformung: Rahmen u (Stiele, horizontal) und w (Riegel, vertikal), Balken w
   const defo = S.type==='frame'
-    ? (r.u!=null ? `u = ${fmt2(r.u)} mm<br>w = ${fmt2(r.w)} mm` : null)
-    : (r.w!=null ? `w = ${fmt2(r.w)} mm` : null);
+    ? (r.u!=null ? `u = ${dz(fmt2(r.u))} mm<br>w = ${dz(fmt2(r.w))} mm` : null)
+    : (r.w!=null ? `w = ${dz(fmt2(r.w))} mm` : null);
   const maxCard = (lbl, val, unit, col) => `<div class="rep-max" style="--c:${col}"><div class="rep-max-l">${lbl}</div><div class="rep-max-v">${val}</div><div class="rep-max-u">${unit}</div></div>`;
 
   const rxv = v => (v==null || v==='' || !isFinite(+v)) ? escapeHtml(v??'—') : (+v).toLocaleString(LOCALE(), {minimumFractionDigits:2, maximumFractionDigits:2});
   const reactionRows=(r.reactions||[]).map(rx=>`<tr><td>${escapeHtml(rx.support)}</td><td>${rxv(rx.H)}</td><td>${rxv(rx.V)}</td><td>${rxv(rx.M)}</td></tr>`).join('');
-  const supM = (r.supportMoments||[]).map(m=>`M<sub>${m.support}</sub> = ${fmt2(m.M)} kNm`).join(', ');
+  const supM = (r.supportMoments||[]).map(m=>`M<sub>${m.support}</sub> = ${dz(fmt2(m.M))} kNm`).join(', ');
   const snapshot = S.svgSnapshot ? uniquifySvgIds(S.svgSnapshot.replace(/<svg /,'<svg style="width:100%;height:auto;display:block" '), 'rep-sys') : '';
   const stiff = reportStiffness(S);
   const showN = !(S.type==='cont') && (legacy || Math.max(0,...(sdf.plot?.N||sdf.plot?.allN||[0]).map(Math.abs))>1e-6);
@@ -4807,7 +4811,7 @@ function renderReportDiagramsLegacy(sdf){
     grid+=`<line x1="${PAD}" y1="${bY}" x2="${W-PAD}" y2="${bY}" stroke="#94a3b8" stroke-width="1"/>`;
 
     // Value labels
-    const maxLabel=maxV.toFixed(1);
+    const maxLabel=dz(maxV.toFixed(1));
     const midIdx=Math.round(pts.length/2);
     const midPt=pts[midIdx]||pts[0];
 
@@ -4958,21 +4962,21 @@ function calculateFrame(){
   // Feine Abtastung: exakte Spitzen (Lastpunkte, Q=0) und Verschiebungen
   const fine = res.fine;
   const absMax = key => Math.max(...['left','rafter','right'].flatMap(m=>fine[m][key].map(Math.abs)));
-  document.getElementById('f-res-Mmax').textContent=absMax('M').toFixed(2);
-  document.getElementById('f-res-Qmax').textContent=absMax('Q').toFixed(2);
-  document.getElementById('f-res-Nmax').textContent=absMax('N').toFixed(2);
+  document.getElementById('f-res-Mmax').textContent=dz(absMax('M').toFixed(2));
+  document.getElementById('f-res-Qmax').textContent=dz(absMax('Q').toFixed(2));
+  document.getElementById('f-res-Nmax').textContent=dz(absMax('N').toFixed(2));
 
   // Auflagerreaktionen: H→ +, V↑ +, M↺ +
   const {R} = sol, {nA, nB, n2, n3} = model;
   const clean = v => Math.abs(v)<5e-4 ? 0 : v;
   const row = (lbl, n, type) =>
-    `<tr><td>${lbl}</td><td>${clean(R[n.ux]).toFixed(2)}</td><td>${clean(R[n.uy]).toFixed(2)}</td>`+
-    `<td>${type==='fixed'?clean(R[n.rot]).toFixed(2):'—'}</td></tr>`;
+    `<tr><td>${lbl}</td><td>${dz(clean(R[n.ux]).toFixed(2))}</td><td>${dz(clean(R[n.uy]).toFixed(2))}</td>`+
+    `<td>${type==='fixed'?dz(clean(R[n.rot]).toFixed(2)):'—'}</td></tr>`;
   let rows = row('A', nA, supportA) + row('B', nB, supportB);
   if(supportHead==='left'||supportHead==='right'){
     const nh = supportHead==='left' ? n2 : n3;
-    rows += `<tr><td>${tr('headRow')}</td><td>${clean(R[nh.ux]).toFixed(2)}</td>`+
-            `<td>${supportHeadType==='pin'?clean(R[nh.uy]).toFixed(2):'—'}</td><td>—</td></tr>`;
+    rows += `<tr><td>${tr('headRow')}</td><td>${dz(clean(R[nh.ux]).toFixed(2))}</td>`+
+            `<td>${supportHeadType==='pin'?dz(clean(R[nh.uy]).toFixed(2)):'—'}</td><td>—</td></tr>`;
   }
   document.getElementById('frame-reactions-body').innerHTML = rows;
 
@@ -5275,7 +5279,7 @@ function renderDiagram(sys, data){
       const [x1,y1] = ptAt(jIdx-1, vals[jIdx-1]);
       const [x2,y2,bx,by] = ptAt(jIdx, vals[jIdx]);
       h+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="1.5"/>`;
-      const jv = isFrame ? vals[jIdx].toFixed(1) : Math.abs(vals[jIdx]).toFixed(1);
+      const jv = dz((isFrame ? vals[jIdx] : Math.abs(vals[jIdx])).toFixed(1));
       // Sprung direkt am Auflager (erste/letzte Stützstelle): Wert steht schon am Max-Label
       // (beim Balken: Schließpunkte Q=0 am Endauflager, Wert steht am Max-Label)
       if(!isFrame && (jIdx===1 || jIdx===n)) return;
@@ -5288,7 +5292,7 @@ function renderDiagram(sys, data){
 
     // Balken: Momente mit Vorzeichen der Baustatik (unten gezogen = positiv, Momentenfläche unter dem Träger),
     // Querkräfte wie bisher als Betrag
-    const beamTxt = (v, ly) => mode!=='M' ? Math.abs(v).toFixed(1) : (Math.abs(v)<0.05 ? '0' : ((ly > (mem.y0+mem.y1)/2 ? 1 : -1)*Math.abs(v)).toFixed(1));
+    const beamTxt = (v, ly) => dz(mode!=='M' ? Math.abs(v).toFixed(1) : (Math.abs(v)<0.05 ? '0' : ((ly > (mem.y0+mem.y1)/2 ? 1 : -1)*Math.abs(v)).toFixed(1)));
     // Maximalwert — bei Rahmenstützen zeichnet cornerLabelsFn die Werte.
     // Bei (nahezu) konstantem Verlauf: die Stelle nahe der Stabmitte nehmen,
     // damit das Label nicht auf dem Ecklabel landet.
@@ -5315,7 +5319,7 @@ function renderDiagram(sys, data){
         [0, n].forEach(i=>{
           const v=vals[i]; if(Math.abs(v)<0.05) return;
           const [lx,ly]=ptAt(i,v); const below = off(v)*ny >= 0;
-          labels.push({x:lx+(i===0?4:-4), y:ly+(below?11:-3), text:v.toFixed(1), color, anchor:i===0?'start':'end', size:8, weight:600, prio:1});
+          labels.push({x:lx+(i===0?4:-4), y:ly+(below?11:-3), text:dz(v.toFixed(1)), color, anchor:i===0?'start':'end', size:8, weight:600, prio:1});
         });
         maxIdx = -1;
       }
@@ -5325,7 +5329,7 @@ function renderDiagram(sys, data){
       // Rahmen: Rahmenmitte außerhalb des Diagramms beschriften
       const side = off(v)*ny >= 0 ? 11 : -3;
       if(Math.abs(v)>maxVal*0.05){
-        labels.push({x:lx, y:ly+(isFrame?side:-3), text:(isFrame ? (Math.abs(v)<0.05?'0':v.toFixed(1)) : beamTxt(v, ly)),
+        labels.push({x:lx, y:ly+(isFrame?side:-3), text:(isFrame ? (Math.abs(v)<0.05?'0':dz(v.toFixed(1))) : beamTxt(v, ly)),
                      color, anchor:'middle', size:8, weight:600, prio:1});
       }
       }
@@ -5407,7 +5411,7 @@ function renderFrameDeflection(data, svg, W, H, color, fill, idp='frame'){
     const v = comp[k]*1000;
     if(Math.abs(v) >= 0.005 || mi===1){
       const [px,py] = def[k];
-      const txt = (mem.isColumn ? 'u=' : 'w=') + v.toFixed(2) + 'mm';
+      const txt = (mem.isColumn ? 'u=' : 'w=') + dz(v.toFixed(2)) + 'mm';
       if(mem.isColumn){
         const outSide = mi===0 ? -1 : 1;           // links: nach links, rechts: nach rechts
         labels.push({x:px+outSide*6, y:py+3, text:txt, color, anchor: outSide<0?'end':'start', size:8, weight:600, prio:0});
@@ -5490,7 +5494,7 @@ function renderDeflectionDiagram(sys, data, svg, W, H, color, fill, idp=sys){
     const offset=-wVals[maxIdx]*SCALE;          // gleiche Richtung wie die Kurve
     const lx=bx+offset*nx, ly=by+offset*ny+(offset*ny>0?13:0);
     h+=`<rect x="${(lx-20).toFixed(1)}" y="${(ly-11).toFixed(1)}" width="40" height="11" rx="2" fill="white" opacity="0.85"/>`;
-    h+=`<text x="${lx.toFixed(1)}" y="${(ly-2).toFixed(1)}" text-anchor="middle" font-size="8" fill="${color}" font-weight="600" font-family="JetBrains Mono,monospace">w=${wVals[maxIdx].toFixed(2)}mm</text>`;
+    h+=`<text x="${lx.toFixed(1)}" y="${(ly-2).toFixed(1)}" text-anchor="middle" font-size="8" fill="${color}" font-weight="600" font-family="JetBrains Mono,monospace">w=${dz(wVals[maxIdx].toFixed(2))}mm</text>`;
   });
 
   // Biegelinie
@@ -5647,7 +5651,7 @@ function renderFrameDiagram(b, h, allM, allQ, allN, NP, supA, supB, rafHingeIdx=
   function addCornerLabels(mode, color){
     const key = {M:'M',Q:'Q',N:'N'}[mode];
     if(!key) return [];
-    const fmt = v => Math.abs(v)<0.05 ? '0' : v.toFixed(1);
+    const fmt = v => Math.abs(v)<0.05 ? '0' : dz(v.toFixed(1));
     const out = [];
     // Umhüllende: zweite Grenzlinie nur beschriften, wo sie sich von der ersten unterscheidet
     [[Lm[key], Cm[key], 0], ...(Lm.alt ? [[Lm.alt[key], Cm.alt[key], 1]] : [])].forEach(([L, C, k])=>{
@@ -7871,7 +7875,7 @@ function lfShowEnv(t){
   else if(t==='cantilever') renderCantDiagram(p.L, p.Q, p.M, p.N, {ts:p.ts, w:p.w, uni:uni[0], env});
   else renderContDiagram(p.Ls, p.Q, p.M, {ts:p.ts, w:p.w, N:p.N, layout:p.layout, uni:uni[0], env});
   if(t==='frame' && diagData.frame) diagData.frame.members.forEach((m,i)=>{ if(uni[i]) m.uni=uni[i]; });
-  const A=lc.lf.abs, set=(id,v)=>{ const e=document.getElementById(id); if(e) e.textContent=(+v).toFixed(2); };
+  const A=lc.lf.abs, set=(id,v)=>{ const e=document.getElementById(id); if(e) e.textContent=dz((+v).toFixed(2)); };
   ({beam:()=>{ set('b-res-Mmax',A.M); set('b-res-Qmax',A.Q); set('b-res-Nmax',A.N); }, cantilever:()=>{ set('c-res-Qmax',A.Q); set('c-res-Nmax',A.N); },
     cont:()=>{ set('cont-Mmax',A.M); set('cont-Qmax',A.Q); }, frame:()=>{ set('f-res-Mmax',A.M); set('f-res-Qmax',A.Q); set('f-res-Nmax',A.N); }})[t]();
 }

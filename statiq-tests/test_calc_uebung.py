@@ -23,7 +23,7 @@ async def main():
         await pg.fill('#rw-beam .ueb-in', va.replace('.',',')); await pg.click('#rw-beam .ueb-row button'); m=await pg.inner_text('#rw-beam .ueb-msg')
         check('Auflagerkraft V_A (mit Komma) erkannt', m.startswith('Richtig') and 'A' in m, m)
         mm=await pg.evaluate("document.getElementById('b-res-Mmax').textContent")
-        await pg.fill('#rw-beam .ueb-in', str(round(float(mm),1))); await pg.click('#rw-beam .ueb-row button'); m=await pg.inner_text('#rw-beam .ueb-msg')
+        await pg.fill('#rw-beam .ueb-in', str(round(float(mm.replace(',','.')),1))); await pg.click('#rw-beam .ueb-row button'); m=await pg.inner_text('#rw-beam .ueb-msg')
         check('M_max auf eine Stelle gerundet erkannt (Toleranz 1 %)', m.startswith('Richtig') and 'max' in m, m)
         await pg.fill('#rw-beam .ueb-in', '-'+va); await pg.click('#rw-beam .ueb-row button')
         check('Vorzeichen frei (Richtung je nach Konvention)', (await pg.inner_text('#rw-beam .ueb-msg')).startswith('Richtig'))

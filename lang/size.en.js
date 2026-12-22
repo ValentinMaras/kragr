@@ -737,6 +737,7 @@ window.MULY_LANG = {
 "back":"Back to input",
 "langNotice":"<b>kragr · Design</b> in English: inputs, calculation steps and reports. The design checks follow the German National Annex (DIN EN … /NA); references to German standards and the NA are kept.",
 "checkInput":"Please check the input",
+"einGr":"{0} must be between {1} and {2} {3}",
 "sumOk":"All checks satisfied · max. utilisation {0} %",
 "mobOk":"All checks satisfied · max. {0} %",
 "mobOkS":"max. {0} %",
@@ -1156,6 +1157,9 @@ window.MULY_LANG = {
 "posRecalc":"“{0}” recalculated with the newer calculation from “Internal forces” and saved."
 },
 "ttx": {
+"H ist größer als V + A′·c′·cot φ: Die Last steht so schräg, dass der Boden keinen Grundbruchwiderstand mehr hat (Beiwerte = 0).":"H is greater than V + A′·c′·cot φ: the load is so inclined that the soil has no bearing resistance left (factors = 0).",
+"Die Normalkraft liegt außerhalb der Wand (e ≥ l/2): Die Wand kippt, es bleibt keine überdrückte Fläche. Mehr Auflast, längere Wand oder weniger Horizontalkraft.":"The axial force lies outside the wall (e ≥ l/2): the wall overturns and no compressed area remains. More vertical load, a longer wall or less horizontal force.",
+"Neigung unter 45° (h_ap zu groß für die Stützweite)":"slope below 45° (h_ap too large for the span)",
 "zusammen {} Ø {} = {} cm²":"total {} Ø {} = {} cm²",
 "Bewehrung in drei Lagen: {} Stäbe in der 1. Lage, {} in der 2., {} in der 3. Lage darüber":"Reinforcement in three layers: {} bars in the 1st layer, {} in the 2nd, {} in the 3rd layer above",
 "Nutzhöhe bis zum Schwerpunkt aller Lagen (gleiche Ø): d = d<sub>1</sub> − (n<sub>2</sub> + 2·n<sub>3</sub>)/n·(Ø + a<sub>v</sub>) = {} − ({} + 2·{})/{}·{} = <b>{} mm</b>":"Effective depth to the centroid of all layers (same Ø): d = d<sub>1</sub> − (n<sub>2</sub> + 2·n<sub>3</sub>)/n·(Ø + a<sub>v</sub>) = {} − ({} + 2·{})/{}·{} = <b>{} mm</b>",

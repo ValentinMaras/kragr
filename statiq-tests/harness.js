@@ -25,7 +25,7 @@ function run(cfg){
   get('frame-E-col').value='210'; get('frame-Iy-col').value=String(cfg.IS||10);
   let captured=null, warns=[];
   const ctx={document:{getElementById:get}, console:{warn:(...a)=>warns.push(a.join(' ')),log(){}},
-    alert:m=>{throw new Error('alert: '+m)}, Math,parseFloat,
+    alert:m=>{throw new Error('alert: '+m)}, Math,parseFloat, dz:s=>String(s),   // Dezimalzeichen: Anzeige, hier ohne Belang (calc v0.11.58)
     supportA:cfg.A, supportB:cfg.B, supportHead:cfg.head||'none', supportHeadType:cfg.headType||'roller',
     frameHinges:cfg.hinges||[], frameLoads:{vert:(cfg.q||[]).map(v=>({enabled:true,values:v})), horiz:(cfg.F||[]).map(v=>({enabled:true,values:v}))},
     renderFrameDiagram:(...a)=>{captured=a;},

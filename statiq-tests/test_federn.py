@@ -30,7 +30,7 @@ async def main():
         for lab in 'AB': await pg.fill(f'#tab-beam .sx-sup[data-lab={lab}] input[data-sx=cv]','5000')
         await pg.wait_for_timeout(700)
         r=await pg.evaluate("[lastCalc.beam.maxima.w, lastCalc.beam.maxima.Mmax, document.getElementById('b-res-A').textContent]")
-        check('Federn c = 5000 kN/m: w = 6,68 mm, Schnittgrößen unverändert (statisch bestimmt)', near(r[0],-6.6777,0.002) and near(r[1],28.125) and r[2]=='17.50', r)
+        check('Federn c = 5000 kN/m: w = 6,68 mm, Schnittgrößen unverändert (statisch bestimmt)', near(r[0],-6.6777,0.002) and near(r[1],28.125) and r[2]=='17,50', r)
         r=await pg.evaluate("[...document.querySelectorAll('#beam-svg .k-sxsvg text')].map(t=>t.textContent)")
         check('Skizze: c = 5000 an beiden Lagern', r.count('c=5000')==2, r)
         r=await pg.evaluate("document.querySelector('#tab-beam [data-st=sup] > .k-head .k-sum').textContent")

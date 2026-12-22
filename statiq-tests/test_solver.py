@@ -61,7 +61,7 @@ async def main():
     async with async_playwright() as p:
         br=await p.chromium.launch(); pg=await br.new_page(); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto('file://'+BASE+'/calc.html'); await pg.evaluate("localStorage.clear()"); await pg.reload(); await pg.wait_for_timeout(800)
-        r=await pg.evaluate("""()=>{ calculateFrame(); const page=parseFloat(document.getElementById('f-res-Mmax').textContent);
+        r=await pg.evaluate("""()=>{ calculateFrame(); const page=parseFloat(document.getElementById('f-res-Mmax').textContent.replace(',', '.'));
           const I=frameGeomInp(); const R=frameSolve({...I, vLoads:frameLoads.vert.filter(l=>l.enabled), hLoads:frameLoads.horiz.filter(l=>l.enabled), EI_S:21000, EI_R:21000, gable:frameGable(I.b,I.hA,I.hB), temps:[]});
           const core=Math.max(...['left','rafter','right'].flatMap(m=>R.fine[m].M.map(Math.abs))); return {page, core, typ:typeof KragrSolver}; }""")
         check('calc.html: Rahmen in der Seite = Kern direkt (M_max)', abs(r['page']-r['core'])<0.006 and r['typ']=='object', r)

@@ -725,6 +725,7 @@ window.MULY_LANG = {
 "print":"Imprimer / enregistrer en PDF",
 "back":"Retour aux données",
 "checkInput":"Veuillez vérifier les données",
+"einGr":"{0} doit être compris entre {1} et {2} {3}",
 "sumOk":"Toutes les vérifications satisfaites · taux de travail max. {0} %",
 "mobOk":"Toutes les vérifications satisfaites · max. {0} %",
 "mobOkS":"max. {0} %",
@@ -1156,6 +1157,9 @@ window.MULY_LANG = {
 "pc047":"S355GP (355 N/mm²)"
 },
 "ttx": {
+"H ist größer als V + A′·c′·cot φ: Die Last steht so schräg, dass der Boden keinen Grundbruchwiderstand mehr hat (Beiwerte = 0).":"H est supérieur à V + A′·c′·cot φ : la charge est si inclinée que le sol n'offre plus de portance (coefficients = 0).",
+"Die Normalkraft liegt außerhalb der Wand (e ≥ l/2): Die Wand kippt, es bleibt keine überdrückte Fläche. Mehr Auflast, längere Wand oder weniger Horizontalkraft.":"L'effort normal sort du mur (e ≥ l/2) : le mur bascule, il ne reste aucune zone comprimée. Plus de charge verticale, un mur plus long ou moins d'effort horizontal.",
+"Neigung unter 45° (h_ap zu groß für die Stützweite)":"pente inférieure à 45° (h_ap trop grand pour la portée)",
 "zusammen {} Ø {} = {} cm²":"au total {} Ø {} = {} cm²",
 "Bewehrung in drei Lagen: {} Stäbe in der 1. Lage, {} in der 2., {} in der 3. Lage darüber":"Armatures en trois lits : {} barres dans le 1er lit, {} dans le 2e, {} dans le 3e lit au-dessus",
 "Nutzhöhe bis zum Schwerpunkt aller Lagen (gleiche Ø): d = d<sub>1</sub> − (n<sub>2</sub> + 2·n<sub>3</sub>)/n·(Ø + a<sub>v</sub>) = {} − ({} + 2·{})/{}·{} = <b>{} mm</b>":"Hauteur utile jusqu'au centre de gravité de tous les lits (même Ø) : d = d<sub>1</sub> − (n<sub>2</sub> + 2·n<sub>3</sub>)/n·(Ø + a<sub>v</sub>) = {} − ({} + 2·{})/{}·{} = <b>{} mm</b>",

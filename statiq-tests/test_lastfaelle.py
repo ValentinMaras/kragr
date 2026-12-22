@@ -33,7 +33,7 @@ async def main():
         check('Durchbiegung charakteristisch G + Q: w = −3,18 mm (Hand)', near(lf['gov']['sls']['v'],-3.1777,0.002) and lf['gov']['sls']['formula']=='G + Q', lf['gov']['sls'])
         check('min M = 0 wird nicht aufgeführt (kein negatives Moment möglich)', lf['gov']['minM'] is None, lf['gov']['minM'])
         r=await pg.evaluate("[document.getElementById('b-res-Mmax').textContent, document.getElementById('b-res-A').textContent, lastCalc.beam.maxima.Mmax]")
-        check('Kennwerte oben: M_max = 39,84, V_A der maßgebenden Kombination = 24,38', r[0]=='39.84' and r[1]=='24.38' and near(r[2],39.84375,0.002), r)
+        check('Kennwerte oben: M_max = 39,84, V_A der maßgebenden Kombination = 24,38', r[0]=='39,84' and r[1]=='24,38' and near(r[2],39.84375,0.002), r)
         r=await pg.evaluate("[lastCalc.beam.loads.point[0].F, lastCalc.beam.loads.point[0].lf, lastCalc.beam.loads.dist[0].qa, loads.beam.point[0].values.F]")
         check('Gespeichertes Lastbild bleibt charakteristisch (F = 10 kN, Lastfall Q)', r==[10,'Q',5,10], r)
         r=await pg.evaluate("[!!diagData.beam.members[0].alt, document.querySelectorAll('#diag-svg-beam path').length]")
@@ -47,7 +47,7 @@ async def main():
         # Ansicht: nur Lastfall Q
         await pg.evaluate("document.querySelector('#beam-results .k-lfchip[data-lfv=\"lf:Q\"]').click()"); await pg.wait_for_timeout(500)
         r=await pg.evaluate("[document.getElementById('b-res-A').textContent, lastCalc.beam.lf.view, !!diagData.beam.members[0].alt, lastCalc.beam.lf.viewLabel]")
-        check('Ansicht Lastfall Q charakteristisch: V_A = 5,00 kN, einfache Linie', r[0]=='5.00' and r[1]=='lf:Q' and not r[2] and 'Q' in r[3], r)
+        check('Ansicht Lastfall Q charakteristisch: V_A = 5,00 kN, einfache Linie', r[0]=='5,00' and r[1]=='lf:Q' and not r[2] and 'Q' in r[3], r)
         # Speichern mit Ansicht Q: Bemessung nimmt trotzdem die Grenzlinien
         await pg.evaluate("saveCalc('beam',{key:'statiq_sdf_lftest', quiet:true})")
         sdf=await pg.evaluate("JSON.parse(localStorage.getItem('statiq_sdf_lftest')).sdf")

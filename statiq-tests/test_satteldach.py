@@ -37,7 +37,7 @@ async def main():
         K=await pg.evaluate("lastCalc.frame.knoten")
         check('Knoten: 1 A · 2 Ecke links · 3 First (Gelenk) · 4 Ecke rechts · 5 B', [(n['kind'],n['lab'],n['gelenk']) for n in K['nodes']]==[('sup','A',False),('ecke','L',False),('first','F',True),('ecke','R',False),('sup','B',False)], K['nodes'])
         rc=await pg.evaluate(REAC)
-        check('Auflager: V = 50 kN, H = q·b²/(8·(h+f)) = 20,83 kN (Hand)', rc[0][1:3]==['20.83','50.00'] and rc[1][1:3]==['-20.83','50.00'], rc)
+        check('Auflager: V = 50 kN, H = q·b²/(8·(h+f)) = 20,83 kN (Hand)', rc[0][1:3]==['20,83','50,00'] and rc[1][1:3]==['-20,83','50,00'], rc)
         check('Eckmoment M21 = M23 = −H·h = −83,33 kNm, Firstmoment M32 = M34 = 0', near(end(K,2,1)['M'],-83.333) and near(end(K,2,3)['M'],-83.333) and end(K,3,2)['M']==0 and end(K,3,4)['M']==0, (end(K,2,3), end(K,3,2)))
         ca, sa = 5/math.sqrt(29), 2/math.sqrt(29); H=1000/48
         check('Riegelanfang: N23 = −(H·cos α + V·sin α) = −37,91, Q23 = V·cos α − H·sin α = 38,69 kN', near(end(K,2,3)['N'],-(H*ca+50*sa)) and near(end(K,2,3)['Q'],50*ca-H*sa), end(K,2,3))
@@ -54,11 +54,11 @@ async def main():
         # Einzellast im First (Winkelhalbierende = lotrecht)
         await pg.evaluate("frameLoads.vert=[]; frameLoads.horiz=[{id:901,enabled:true,values:{member:'rafter',F:20,H:0,z:5}}]; renderFrameLoads('vert'); renderFrameLoads('horiz'); liveCalc(true)"); await pg.wait_for_timeout(500)
         rc=await pg.evaluate(REAC)
-        check('Einzellast 20 kN im First: V = 10 kN, H = 10·5/6 = 8,33 kN', rc[0][1:3]==['8.33','10.00'] and rc[1][1:3]==['-8.33','10.00'], rc)
+        check('Einzellast 20 kN im First: V = 10 kN, H = 10·5/6 = 8,33 kN', rc[0][1:3]==['8,33','10,00'] and rc[1][1:3]==['-8,33','10,00'], rc)
         # Wind rechtwinklig auf die linke Dachfläche, Zweigelenkrahmen (statisch unbestimmt): nur die Gleichgewichtsprobe ist von Hand sicher
         await pg.evaluate("frameLoads.horiz=[]; frameLoads.vert=[{id:902,enabled:true,values:{member:'rafter',qa:1,qb:1,a:0,b:5,rdir:'n'}}]; renderFrameLoads('vert'); renderFrameLoads('horiz'); applyFramePreset('two'); liveCalc(true)"); await pg.wait_for_timeout(500)
         rc=await pg.evaluate(REAC); K=await pg.evaluate("lastCalc.frame.knoten")
-        sh=sum(float(x[1]) for x in rc); sv=sum(float(x[2]) for x in rc)
+        sh=sum(float(x[1].replace(',','.')) for x in rc); sv=sum(float(x[2].replace(',','.')) for x in rc)
         check('Wind ⊥ linke Dachfläche: ΣH_Lager = −q·f = −2 kN, ΣV_Lager = q·5 = 5 kN', near(sh,-2,0.02) and near(sv,5,0.02), rc)
         check('Zweigelenkrahmen: First ohne Gelenk, Moment am First stetig (M32 = M34)', K['nodes'][2]['kind']=='first' and not K['nodes'][2]['gelenk'] and near(end(K,3,2)['M'],end(K,3,4)['M'],0.002), (end(K,3,2), end(K,3,4)))
         # Speichern, Entwurf, Bericht

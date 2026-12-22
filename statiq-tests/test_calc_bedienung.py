@@ -23,7 +23,7 @@ async def main():
         # (2) Träger antippen bei x = 1 m
         await tap(pg, '#beam-svg', 30+260*1/5, 74)
         r=await pg.evaluate("[loads.beam.point.map(l=>l.values.a), document.querySelector('#tab-beam .k-edit .load-item-label b')?.textContent, document.getElementById('b-res-A').textContent, !!document.querySelector('#beam-svg .k-selmark')]")
-        check('Tipp auf den Träger bei 1 m: neue Einzellast F2 (a = 1 m), Bearbeitung unter der Skizze, Markierung', r[0]==[2.5,1] and r[1]=='F2' and r[2]=='25.50' and r[3], r)
+        check('Tipp auf den Träger bei 1 m: neue Einzellast F2 (a = 1 m), Bearbeitung unter der Skizze, Markierung', r[0]==[2.5,1] and r[1]=='F2' and r[2]=='25,50' and r[3], r)
         await pg.click('#tab-beam .k-edit .k-stpv .k-sb >> nth=1'); await pg.wait_for_timeout(600)
         r=await pg.evaluate("[loads.beam.point[1].values.F, document.querySelectorAll('#beam-point-list .load-sum')[1].textContent, [...document.querySelectorAll('#tab-beam .k-chip')].map(c=>c.textContent)[1]]")
         check('Stepper unter der Skizze: F2 = 11 kN, Liste und Chip ziehen mit', r==[11,'F = 11 kN · @ 1 m','F2 11 kN'], r)
@@ -44,7 +44,7 @@ async def main():
         # (3) Entwurf
         await pg.wait_for_timeout(900); await pg.reload(); await pg.wait_for_timeout(900)
         r=await pg.evaluate("[loads.beam.point.map(l=>[l.values.a,l.values.F]), loads.cant.point.length, document.getElementById('b-res-A').textContent, typeof uid==='number']")
-        check('Entwurf: nach dem Neuladen sind die Lasten und das Ergebnis wieder da', r[0]==[[2.5,10],[1,11]] and r[1]==2 and r[2]=='26.30', r)
+        check('Entwurf: nach dem Neuladen sind die Lasten und das Ergebnis wieder da', r[0]==[[2.5,10],[1,11]] and r[1]==2 and r[2]=='26,30', r)
         await pg.evaluate("showTab('frame')"); await pg.wait_for_timeout(500); await pg.evaluate("document.getElementById('fB').value='6'; document.getElementById('fB').dispatchEvent(new Event('input',{bubbles:true})); setSupportA('pin')"); await pg.wait_for_timeout(900)
         await pg.reload(); await pg.wait_for_timeout(1000)
         r=await pg.evaluate("[curTab(), document.getElementById('fB').value, supportA]")

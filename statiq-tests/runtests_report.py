@@ -50,7 +50,7 @@ async def main():
             w_calc = await pg.evaluate(f"lastCalc['{sid}'].maxima")
             APPF = {'beam':[('b-res-HA','H',0),('b-res-A','V',0),('b-res-B','V',1)],
                     'cantilever':[('c-res-HA','H',0),('c-res-V','V',0),('c-res-M','M',0)]}.get(sysn, [])
-            app_vals = await pg.evaluate("ids=>ids.map(i=>document.getElementById(i).textContent)", [a for a,_,_ in APPF])
+            app_vals = await pg.evaluate("ids=>ids.map(i=>document.getElementById(i).textContent.replace(',', '.'))", [a for a,_,_ in APPF])
             await pg.evaluate(CHANGE[sysn]); await pg.evaluate(SAVE[sysn])
             r = await pg.evaluate("""()=>{ let k=null; for(let i=0;i<localStorage.length;i++){const x=localStorage.key(i); if(x.startsWith('statiq_sdf_')) k=x;}
               showTab('saved'); renderSavedTab(); openReport(k);

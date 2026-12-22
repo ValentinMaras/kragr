@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- kragr·ref v0.3.85 -->
+<!-- kragr·ref v0.3.86 -->
 <html lang="de">
 <head>
   <meta charset="UTF-8" />
@@ -177,6 +177,7 @@
     .search-hit-title { font-size: 14px; font-weight: 600; }
     .search-hit-snip { font-size: 12px; color: var(--text2); margin-top: 3px; line-height: 1.45; }
     .search-hit-snip mark { background: #fde68a; color: inherit; padding: 0 1px; }
+    .ref-suche #main > :not(#pick):not(.search):not(#search-results), .ref-suche #toc { display:none !important; }   /* Suche: nur Treffer */
     .search-empty { font-size: 12px; color: var(--text3); padding: 4px 2px 10px; }
 
     /* Page heading */
@@ -1371,7 +1372,6 @@ const I18N = { "de": {
 "soon":"in Vorbereitung",
 "contentSoon":"Inhalt folgt in Kürze.",
 "notYet":"Dieses Fach ist noch nicht übersetzt und wird auf Deutsch angezeigt.",
-"pickHome":"Thema wählen",
 "pickFilter":"Themen filtern …",
 "pickNone":"Kein Thema gefunden"
 } };
@@ -1478,7 +1478,7 @@ const _trObs = (typeof MutationObserver!=='undefined' && LANG!=='de') ? new Muta
 // Jede Seite hat eine eigene Adresse (#/holzbau/baustoffe/vollholz):
 // Zurück-Taste und Wischgeste des Browsers funktionieren, Seiten lassen sich
 // verlinken und bleiben beim Neuladen erhalten.
-const REF_VERSION = '0.3.85';
+const REF_VERSION = '0.3.86';
 
 // ══════════════════════════════════════════════════
 // DATEN — Holzbau
@@ -11612,18 +11612,21 @@ function parseHash(){
 function navTo(f,k,t){ location.hash = hrefOf(f,k,t); }
 function goHome(){ location.hash = '#/'; }
 
+// Wissen öffnet wie Schnittkräfte und Bemessung direkt einen Inhalt (v0.3.86): zuletzt gelesenes Thema, beim ersten Mal „Lager und Gelenke“
+const LAST_KEY='kragr-ref-last', FIRST_TOPIC='baustatik/grundlagen/lager';
+const topicOk = p => { const [f,k,t]=String(p||'').split('/'); return !!(FAECHER[f]?.kapitel[k]?.themen[t]); };
+const lastTopic = () => { let v=''; try{ v=localStorage.getItem(LAST_KEY)||''; }catch(e){} return topicOk(v) ? v : FIRST_TOPIC; };
 function render(){
   navState = parseHash();
+  if(!navState.fach){ history.replaceState(null, '', '#/'+lastTopic()); navState = parseHash(); }   // auch bei ungültiger Adresse; „Zurück“ bleibt heil
+  searchQuery = ''; document.body.classList.remove('ref-suche');
   renderBreadcrumb();
   const main = document.getElementById('main');
-  if(!navState.fach)         main.innerHTML = pickHtml() + viewFaecher();
-  else if(!navState.kapitel) main.innerHTML = pickHtml() + viewKapitel();
-  else if(!navState.thema)   main.innerHTML = pickHtml() + viewThemen();
-  else                       main.innerHTML = pickHtml() + viewThema();
+  main.innerHTML = pickHtml() + searchHtml() + (!navState.kapitel ? viewKapitel() : !navState.thema ? viewThemen() : viewThema());
+  if(navState.thema) try{ localStorage.setItem(LAST_KEY, [navState.fach, navState.kapitel, navState.thema].join('/')); }catch(e){}
   const key = [navState.fach, navState.kapitel, navState.thema].join('/');
   if(AFTER[key]) AFTER[key]();
   trRef(main); if(_trObs){ _trObs.disconnect(); _trObs.observe(main, {childList:true, subtree:true, characterData:true}); }
-  if(!navState.fach && searchQuery) runSearch(searchQuery, false);
   document.title = pageTitle();
   renderToc(); closePick();
   trRef(document.getElementById('toc'));
@@ -11656,18 +11659,18 @@ function renderBreadcrumb(){
 
 const footnote = extra => '';   // Versionszeile und „Fehler melden“ stehen seit 11.11.2026 in der gemeinsamen Fußleiste
 
-// ── Start: nur die Suche (v0.3.72; die Fächer stehen in der Auswahl oben, Kacheln wären doppelt) ──────────────────────────
-function viewFaecher(){
+// ── Suche über jedem Thema (v0.3.86; bis dahin nur auf der leeren Startansicht). Während der Suche weicht das Thema den Treffern ──
+function searchHtml(){
   return `
-    <div class="search home-search">
+    <div class="search" role="search">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-      <input type="search" id="search" placeholder="${tx('searchPh')}" value="${escapeHtml(searchQuery)}"
-        oninput="runSearch(this.value)" aria-label="${tx('searchAria')}" autocomplete="off">
+      <input type="search" id="search" placeholder="${tx('searchPh')}" oninput="runSearch(this.value)" onkeydown="if(event.key==='Escape') endSearch()" aria-label="${tx('searchAria')}" autocomplete="off">
     </div>
-    <div id="search-results"></div>
-    ${footnote(tt('Nachschlagewerk'))}
-  `;
+    <div id="search-results" aria-live="polite"></div>`;
 }
+function endSearch(){ const i=document.getElementById('search'); if(i) i.value=''; runSearch(''); }
+// Treffer zum gerade offenen Thema: die Adresse ändert sich nicht, also Suche von Hand beenden
+document.addEventListener('click', e=>{ const a=e.target.closest('.search-hit'); if(a && a.getAttribute('href')===location.hash){ e.preventDefault(); endSearch(); window.scrollTo(0,0); } });
 
 // ── Lehrbuch-Nummern (ref v0.3.53): Fach.Kapitel.Thema in der Reihenfolge der Seitenleiste ──
 function lbNum(f, k, t){ const fi=Object.keys(FAECHER).indexOf(f)+1; if(!k) return String(fi);
@@ -11835,11 +11838,12 @@ function buildIndex(){
                            hay:norm(T.title+' '+K.title+' '+text)});
       }
 }
-function runSearch(q, keepFocus=true){
+function runSearch(q){
   searchQuery = q;
   const out = document.getElementById('search-results');
   if(!out) return;
   const terms = norm(q).trim().split(' ').filter(t=>t.length>=2);
+  document.body.classList.toggle('ref-suche', terms.length>0);
   if(!terms.length){ out.innerHTML=''; return; }
   if(!SEARCH_INDEX) buildIndex();
   // Suche nach einer Profilreihe → Profiltabelle gleich auf diese Reihe stellen
@@ -11878,8 +11882,7 @@ function pickHtml(){
   let g, t;
   if(thema){ g=F.title+' · '+K.title; t=K.themen[thema].title; }
   else if(kapitel){ g=F.title; t=K.title; }
-  else if(fach){ g=kmod('ref'); t=F.title; }
-  else { g=kmod('ref'); t=tx('pickHome'); }
+  else { g=kmod('ref'); t=F.title; }
   return `<div class="pick" id="pick"><button class="pick-btn" id="pick-btn" onclick="togglePick(event)" aria-haspopup="true" aria-expanded="false"><span class="pick-txt"><span class="pick-g" id="pick-g">${g}</span><span class="pick-t" id="pick-t">${t}</span></span><span class="pick-chev">▾</span></button><div class="pick-menu" id="pick-menu" role="menu"></div></div>`;
 }
 const PICK_OPEN_KEY='kragr-pick-open-ref';   // aufgeklappte Bereiche im Auswahlmenü bleiben offen (10.11.2026)

@@ -12,7 +12,6 @@ window.MULY_LANG = {
 "soon":"in preparation",
 "contentSoon":"Content coming soon.",
 "notYet":"This subject has not been translated yet and is shown in German.",
-"pickHome":"Choose a topic",
 "pickFilter":"Filter topics …",
 "pickNone":"No topic found"
 },

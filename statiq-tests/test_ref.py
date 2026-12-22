@@ -67,7 +67,8 @@ async def main():
         check('Suche ohne Treffer zeigt Hinweis', 'Keine Treffer' in await pg.evaluate("document.getElementById('search-results').innerText"))
         # ungültige Adresse → Start
         await pg.goto(url+'#/gibtsnicht/x')
-        check('Ungültige Adresse zeigt die Startseite (Suche, ohne Titel)', await pg.evaluate("!!document.getElementById('search') && !document.querySelector('#main .page-title')"))
+        await pg.wait_for_timeout(200)
+        check('Ungültige Adresse öffnet ein Thema statt einer leeren Seite (v0.3.86)', await pg.evaluate("!!navState.thema && !!document.getElementById('search') && !!document.querySelector('#main .page-title')"))
         # ── v0.2.0: neue Fächer ──
         import math
         fk = await pg.evaluate("Object.keys(FAECHER)")

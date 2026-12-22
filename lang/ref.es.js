@@ -12,7 +12,6 @@ window.MULY_LANG = {
 "soon":"en preparación",
 "contentSoon":"Contenido disponible próximamente.",
 "notYet":"Esta materia aún no está traducida y se muestra en alemán.",
-"pickHome":"Elegir un tema",
 "pickFilter":"Filtrar temas …",
 "pickNone":"Ningún tema encontrado"
 },

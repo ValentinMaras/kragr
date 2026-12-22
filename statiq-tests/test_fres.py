@@ -92,7 +92,7 @@ async def main():
             await pg.evaluate("location.hash='#/baustatik/balkentafeln/einfeld'"); await pg.wait_for_timeout(150)
             t=await pg.inner_text('#main'); check(f'ref {L}: Dezimalzeichen im Inhalt', ('31.25 kNm' if L=='en' else '31,25 kNm') in t)
             await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(100)
-            await pg.fill('#search',srch); await pg.wait_for_timeout(200)
+            await pg.evaluate("lupeSet(true)"); await pg.fill('#search',srch); await pg.wait_for_timeout(200)
             r=await pg.inner_text('#search-results'); check(f'ref {L}: Suche findet „{srch}“', hit in r, r[:60])
         # DE und EN unverändert
         await pg.evaluate("localStorage.setItem('statiq-lang','de')"); await pg.reload(); await pg.wait_for_timeout(200)

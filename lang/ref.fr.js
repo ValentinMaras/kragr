@@ -6,6 +6,7 @@ window.MULY_LANG = {
 "refTitle":"Aide-mémoire",
 "refSub":"Formules, tableaux et vérifications, de la statique à la géotechnique, avec calculateurs et exemples.",
 "searchPh":"Rechercher, p. ex. neige, HEB 200, qL²/8, kmod, poussée des terres",
+"searchClose":"Fermer la recherche",
 "searchAria":"Rechercher des thèmes",
 "topics":"thèmes",
 "topic":"thème",

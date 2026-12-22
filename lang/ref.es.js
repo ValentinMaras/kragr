@@ -6,6 +6,7 @@ window.MULY_LANG = {
 "refTitle":"Prontuario",
 "refSub":"Fórmulas, tablas y comprobaciones, desde el cálculo de estructuras hasta la geotecnia, con calculadoras y ejemplos.",
 "searchPh":"Buscar, p. ej. nieve, HEB 200, qL²/8, kmod, empuje de tierras",
+"searchClose":"Cerrar la búsqueda",
 "searchAria":"Buscar temas",
 "topics":"temas",
 "topic":"tema",

@@ -63,7 +63,7 @@ async def main():
         await pg.evaluate("location.hash='#/stahlbau/werkstoff/stahlsorten'"); await pg.wait_for_timeout(150)
         check('EN: Stahlbau ohne Hinweis „noch nicht übersetzt“', 'not been translated yet' not in await pg.inner_text('#main'))
         await pg.evaluate("location.hash='#/'"); await pg.wait_for_timeout(150)
-        await pg.fill('#search','snow'); await pg.wait_for_timeout(200)
+        await pg.evaluate("lupeSet(true)"); await pg.fill('#search','snow'); await pg.wait_for_timeout(200)
         r=await pg.inner_text('#search-results')
         check('EN: Suche findet englische Inhalte („snow“)', 'Snow' in r, r[:80])
         check('keine Skriptfehler', not errs, errs[:3])

@@ -6,6 +6,7 @@ window.MULY_LANG = {
 "refTitle":"Reference",
 "refSub":"Formulas, tables and checks from structural analysis to geotechnics, with calculators and examples.",
 "searchPh":"Search, e.g. snow, HEB 200, qL²/8, kmod, earth pressure",
+"searchClose":"Close search",
 "searchAria":"Search topics",
 "topics":"topics",
 "topic":"topic",

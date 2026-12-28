@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- kragr·ref v0.3.87 -->
+<!-- kragr·ref v0.3.88 -->
 <html lang="de">
 <head>
   <meta charset="UTF-8" />
@@ -1491,7 +1491,7 @@ const _trObs = (typeof MutationObserver!=='undefined' && LANG!=='de') ? new Muta
 // Jede Seite hat eine eigene Adresse (#/holzbau/baustoffe/vollholz):
 // Zurück-Taste und Wischgeste des Browsers funktionieren, Seiten lassen sich
 // verlinken und bleiben beim Neuladen erhalten.
-const REF_VERSION = '0.3.87';
+const REF_VERSION = '0.3.88';
 
 // ══════════════════════════════════════════════════
 // DATEN — Holzbau
@@ -2051,6 +2051,7 @@ const FAECHER = {
         title: 'Analysis',
         themen: {
           ableitungen: { title: 'Ableitungen und Integrale' },
+          balken:      { title: 'Analysis am Balken' },
           biegelinie:  { title: 'Differentialgleichung der Biegelinie' },
         }
       },
@@ -5952,7 +5953,7 @@ function spbQuer(){
   if(q==='r'){ const b=(num('spb-b')||0)*10, h=(num('spb-h')||0)*10; return b>0&&h>0 ? {typ:'r', b, h, A:b*h, I:b*h**3/12} : null; }
   const P=PROF[q]; return P ? {typ:'i', b:P.b, h:P.h, tw:P.tw, tf:P.tf, A:P.A*100, I:P.Iy*1e4, name:q} : null;   // PROF: Maße in mm, A in cm², I in cm⁴
 }
-const SPB_RANGE='border:none;background:none;box-shadow:none;padding:0;height:40px;width:100%';
+const SPB_RANGE='accent-color:var(--accent);border:none;background:none;box-shadow:none;padding:0;height:40px;width:100%';
 function spbColor(s, S){ const t=Math.max(-1, Math.min(1, s/(S||1))), a=t<0?[24,82,150]:[178,40,40], n=[238,237,232], u=Math.pow(Math.abs(t),0.8);
   return 'rgb('+n.map((c,k)=>Math.round(c+(a[k]-c)*u)).join(',')+')'; }
 function updateSpBild(){
@@ -5989,6 +5990,48 @@ function updateSpBild(){
     + `σ<sub>${tt('unten')}</sub> = ${f(Nn/Q.A,2)} ${Mn>=0?'+':'−'} ${f(Math.abs(Mn)*Q.h/2/Q.I,2)} = <b>${f(su,2)} N/mm²</b><br>`
     + `${tt('Nulllinie')}: ${lage}`;
 }
+// ── Mathematik: Analysis am Balken (v0.3.88): erst schätzen, dann auflösen; Übung „Welche Momentenlinie?“ ──
+// Einfeldträger L = 6 m, q = 4 kN/m, F = 12 kN bei a. Q oben positiv, M nach unten (Zugseite) angetragen.
+const AB = { L:6, q:4, F:12, g:3, a:1.5, done:false, pick:0 };
+function abRechnung(a){
+  const {L,q,F}=AB, A=q*L/2+F*(L-a)/L, B=q*L+F-A, li=A-q*a, re=li-F;     // li/re: Q links und rechts neben F
+  const x0 = li<0 ? A/q : re>0 ? (A-F)/q : a, M=x=>A*x-q*x*x/2-(x>a?F*(x-a):0);
+  return {A,B,li,re,x0,M,Mmax:M(x0),sprung:x0===a};
+}
+const abX = x => 30+280*x/AB.L;
+function abTraeger(a){ return udl(30,310,56,20,1,1,'')+it(320,42,'q','start',SK.load)+beam(30,310,58)+vec(abX(a),16,abX(a),55,SK.load,2.2)+it(abX(a)+7,20,'F','start',SK.load)+supPin(30,60)+supRoll(310,60); }
+function abQ(R,a){ const y=v=>136-v*1.1, P=[[30,y(R.A)],[abX(a),y(R.li)],[abX(a),y(R.re)],[310,y(-R.B)]];
+  return poly([[30,136],...P,[310,136]],SK.acc,'none',0,'fill-opacity="0.13"')+pl(P,SK.acc,1.8)+ln(30,136,310,136,SK.ink,0.8)+it(320,140,'Q','start',SK.acc)
+    +tl(48,y(R.A)-5,`+${dS(R.A,1)} kN`,'start',SK.acc,11)+tl(308,y(-R.B)+13,`−${dS(R.B,1)} kN`,'end',SK.acc,11); }
+function abLinie(f,y0,k){ const P=[]; for(let i=0;i<=240;i++) P.push([abX(i/40), y0+f(i/40)*k]); return poly([[30,y0],...P,[310,y0]],SK.m,'none',0,'fill-opacity="0.12"')+pl(P,SK.m,1.8)+ln(30,y0,310,y0,SK.ink,0.8); }
+function updateAB(){
+  const out=document.getElementById('ab-out'); if(!out) return;
+  AB.g=num('ab-g'); AB.a=num('ab-a'); const R=abRechnung(AB.a), xg=abX(AB.g), x0=abX(R.x0), ym=192+R.Mmax*1.9, m=v=>dS(v,2)+' m';
+  document.getElementById('ab-go').textContent=m(AB.g); document.getElementById('ab-ao').textContent=m(AB.a);
+  document.getElementById('ab-frage').style.display=AB.done?'none':''; document.getElementById('ab-loesung').style.display=AB.done?'':'none';
+  let o=abTraeger(AB.a);
+  if(AB.done) o+=abQ(R,AB.a)+abLinie(R.M,192,1.9)+it(320,196,'M','start',SK.m)+ln(x0,62,x0,ym,SK.ink,1,'stroke-dasharray="4 3"')
+    +(R.sprung?'':ln(x0-34,ym,x0+34,ym,SK.m,1.4))+`<circle cx="${R1(x0)}" cy="${R1(ym)}" r="4" fill="${SK.m}"/>`+tl(x0,ym+16,`max M = ${dS(R.Mmax,2)} kNm`,'middle',SK.m,11.5);
+  else o+=ln(30,136,310,136,SK.dim,0.8)+it(320,140,'Q','start',SK.dim)+ln(30,192,310,192,SK.dim,0.8)+it(320,196,'M','start',SK.dim)+tl(170,228,tt('Q und M erscheinen nach deiner Schätzung'),'middle',SK.dim,11);
+  o+=ln(xg,58,xg,AB.done?192:208,SK.acc,1.6)+`<circle cx="${R1(xg)}" cy="58" r="6" fill="${SK.acc}" stroke="#fff" stroke-width="2"/>`;
+  document.getElementById('ab-fig').innerHTML=fig(sv(340,284,tt('Einfeldträger mit Gleichlast und Einzellast'),o));
+  if(!AB.done){ out.innerHTML=''; return; }
+  const d=Math.abs(AB.g-R.x0);
+  const kopf = AB.a!==1.5 ? `${tt('Last bei')} a = ${m(AB.a)}.` : d<=0.3 ? tt('Gut geschätzt.') : `${tt('Abweichung deiner Schätzung:')} ${m(d)}.`;
+  out.innerHTML=`<b>${kopf}</b> ${R.sprung ? tt('Q springt unter der Einzellast durch null. Genau dort ist M am größten und hat einen Knick.') : tt('Q ist neben der Einzellast null. Dort hat M die Steigung null und damit sein Maximum.')} x = ${m(R.x0)}`;
+}
+function abLoesen(j){ AB.done=j; if(!j) document.getElementById('ab-a').value=1.5; updateAB(); document.getElementById(j?'ab-a':'ab-g').focus({preventScroll:true}); }
+function abWahl(i){
+  AB.pick=i; const T={ 1:[tt('Fast.'),tt('Gerade Stücke gehören zu konstantem Q. Hier fällt Q durch die Gleichlast, also ist M gekrümmt.')],
+    2:[tt('Richtig.'),tt('Q nimmt ab, also wird M flacher. Unter F springt Q, deshalb hat M dort einen Knick. Bei x = 2,25 m ist Q null und M am größten.')],
+    3:[tt('Noch nicht.'),tt('Unter F springt die Querkraft, nicht das Moment. M bekommt dort nur einen Knick.')] };
+  document.querySelectorAll('.ab-wahl').forEach((b,k)=>{ const an=k+1===i; b.setAttribute('aria-pressed',an); b.style.borderColor=an?(i===2?SK.m:SK.load):'var(--border-dark)'; });
+  document.getElementById('abq-out').innerHTML=i?`<b>${T[i][0]}</b> ${T[i][1]}`:'';
+}
+function abStart(){ Object.assign(AB,{g:3,a:1.5,done:false,pick:0}); updateAB(); }
+const AB_BTN='min-height:46px;width:100%;border:0;border-radius:14px;background:var(--text);color:var(--surface);font:inherit;font-size:15px;font-weight:700;cursor:pointer;margin-top:6px';
+function abWahlKnopf(i){ const M=abRechnung(1.5).M, f=i===1?(x=>x<1.5?18*x:6*(6-x)):i===2?M:(x=>x<1.5?M(x):M(x)-11*(6-x)/4.5);
+  return `<button type="button" class="ab-wahl" aria-pressed="false" aria-label="${tt('Linie')} ${'ABC'[i-1]}" onclick="abWahl(${i})" style="display:flex;align-items:center;gap:10px;width:100%;min-height:60px;margin:0 0 8px;padding:6px 12px;border:2px solid var(--border-dark);border-radius:14px;background:#fff;color:#111;font:inherit;font-weight:700;cursor:pointer"><span>${'ABC'[i-1]}</span><svg viewBox="26 0 288 56" style="flex:1;min-width:0;max-width:420px" aria-hidden="true">${abLinie(f,5,1.6)}</svg></button>`; }
 function updateSteiner(){
   const out=document.getElementById('stq-out'); if(!out) return;
   const T=[1,2,3,4].map(i=>({ b:num('stq-b'+i)||0, h:num('stq-h'+i)||0, z:num('stq-z'+i)||0 })).filter(t=>t.b>0&&t.h>0);
@@ -10315,6 +10358,55 @@ Object.assign(CONTENT, {
       </div>
       <div class="info-banner">Statik-Beispiel: q konstant → Q = −q·x + C₁ → M = −q·x²/2 + C₁·x + C₂.
         Die Konstanten folgen aus den Randbedingungen (z. B. M = 0 an gelenkigen Enden).</div>
+      <a class="applink" href="#/mathematik/analysis/balken">→ ${tt('Ausprobieren: Analysis am Balken')}</a>
+    </div>
+  `,
+
+  'mathematik/analysis/balken': () => _L`
+    <div class="card">
+      <div class="card-title">${tt('Was die Analysis am Balken bedeutet')}</div>
+      <div class="section-note">${tt('Last, Querkraft und Moment hängen über Ableitung und Integral zusammen. Jeder Begriff der Kurvendiskussion hat am Balken eine Bedeutung:')}</div>
+      ${textTable([tt('Mathematik'),tt('Am Balken')], [
+        [tt('Ableitung (Steigung)'),tt('Q ist die Steigung von M, −q ist die Steigung von Q')],
+        [tt('Integral (Fläche)'),tt('Die Fläche unter Q ergibt den Zuwachs von M')],
+        [tt('Extremstelle: f′(x) = 0'),tt('Wo Q das Vorzeichen wechselt, hat M einen Extremwert')],
+        [tt('Integrationskonstante C'),tt('Folgt aus den Lagern, zum Beispiel M = 0 am gelenkigen Trägerende')],
+      ])}
+    </div>
+    <div class="card" id="ab-card">
+      <div class="card-title">${tt('Ausprobieren: Wo ist das Moment am größten?')}</div>
+      <div class="section-note">${tt('Einfeldträger, 6 m lang, q = 4 kN/m, F = 12 kN. Schiebe die Markierung an die Stelle, die du vermutest, und löse dann auf.')}</div>
+      <div id="ab-fig"></div>
+      <div style="max-width:493px;margin:0 auto">
+        <div id="ab-frage">
+          <label for="ab-g" style="display:flex;justify-content:space-between"><span>${tt('Deine Schätzung')}</span><b id="ab-go"></b></label>
+          <div style="margin:0 calc(8.8% - 8px)"><input type="range" id="ab-g" min="0" max="6" step="0.05" value="3" oninput="updateAB()" style="${SPB_RANGE}"></div>
+          <button type="button" id="ab-los" onclick="abLoesen(true)" style="${AB_BTN}">${tt('Auflösen')}</button>
+        </div>
+        <div id="ab-loesung" style="display:none">
+          <div class="section-note" id="ab-out" aria-live="polite"></div>
+          <label for="ab-a" style="display:flex;justify-content:space-between"><span>${tt('Einzellast verschieben')}</span><b id="ab-ao"></b></label>
+          <div style="margin:0 calc(8.8% - 8px)"><input type="range" id="ab-a" min="0" max="6" step="0.1" value="1.5" oninput="updateAB()" style="${SPB_RANGE}"></div>
+          <button type="button" id="ab-neu" onclick="abLoesen(false)" style="${AB_BTN}">${tt('Neu schätzen')}</button>
+        </div>
+      </div>
+    </div>
+    <div class="card" id="abq-card">
+      <div class="card-title">${tt('Übung: Welche Momentenlinie gehört dazu?')}</div>
+      <div class="section-note">${tt('Die Querkraft ist gegeben. Sie ist die Steigung von M. Tippe auf die passende Linie.')}</div>
+      ${fig(sv(340,176,tt('Einfeldträger mit Querkraftlinie'),abTraeger(1.5)+abQ(abRechnung(1.5),1.5)))}
+      <div style="max-width:493px;margin:0 auto">${[1,2,3].map(abWahlKnopf).join('')}
+        <div class="section-note" id="abq-out" aria-live="polite" style="min-height:3.4em"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">${tt('Nachrechnen: vom Lager bis zum Maximum')}</div>
+      <div class="section-note">${tt('Derselbe Träger, Einzellast bei a = 1,5 m. Zuerst die Auflagerkraft aus der Momentensumme um B:')}</div>
+      <div class="formula-box">A = (4 · 6 · 3 + 12 · 4,5) / 6 = 21 kN</div>
+      <div class="section-note">${tt('Rechts von F die Querkraft aufstellen und null setzen:')}</div>
+      <div class="formula-box">Q(x) = 21 − 12 − 4x = 9 − 4x<br>Q(x) = 0 &nbsp;→&nbsp; x = 9/4 = 2,25 m</div>
+      <div class="section-note">${tt('Q integrieren. Die Konstante folgt daraus, dass M unter der Last nicht springt. Von links gerechnet ist dort M = 21 · 1,5 − 4 · 1,5²/2 = 27 kNm:')}</div>
+      <div class="formula-box">M(x) = 9x − 2x² + C<br>9 · 1,5 − 2 · 1,5² + C = 27 &nbsp;→&nbsp; C = 18<br>max M = 9 · 2,25 − 2 · 2,25² + 18 = 28,13 kNm</div>
+      <a class="applink" href="#/mathematik/analysis/biegelinie">→ ${tt('Weiter integrieren: Differentialgleichung der Biegelinie')}</a>
     </div>
   `,
 
@@ -11529,6 +11621,7 @@ Object.assign(AFTER, {
   'baustatik/tragwerke/dreigelenk': () => updateDGR(),
   'baustatik/arbeitssatz/kraftgroessen': () => updateKGV(),
   'mathematik/algebra/gleichungen': () => updateGauss(),
+  'mathematik/analysis/balken': () => abStart(),
   'mathematik/geometrie/neigung': () => updateNeigung(),
   'wasserbau/gerinne/normalabfluss': () => updateManning(),
   'wasserbau/hydrodynamik/rohr': () => updateRohrR(),

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- kragr·size v0.7.58 -->
+<!-- kragr·size v0.7.59 -->
 <html lang="de" data-kpage="size">
 <head>
   <meta charset="UTF-8" />
@@ -4368,7 +4368,7 @@ function fitSvgText(root=document){
 if(LANG!=='de'){ let _fitP=0; const _fitMO=new MutationObserver(()=>{ if(_fitP) return; _fitP=requestAnimationFrame(()=>{ _fitP=0; fitSvgText(); }); });
   const _fitGo=()=>_fitMO.observe(document.body,{childList:true,subtree:true,characterData:true}); document.body ? _fitGo() : document.addEventListener('DOMContentLoaded',_fitGo); }
 
-const SIZE_VERSION = '0.7.58';
+const SIZE_VERSION = '0.7.59';
 document.getElementById('ver').textContent = 'v' + SIZE_VERSION;
 
 // ══════════════════════════════════════════════════
@@ -4376,7 +4376,7 @@ document.getElementById('ver').textContent = 'v' + SIZE_VERSION;
 // ══════════════════════════════════════════════════
 const $ = id => document.getElementById(id);
 const num = id => parseFloat(String($(id)?.value).replace(',', '.'));
-const deNum = (v, d=2) => { if(!Number.isFinite(+v)) return +v===Infinity ? '∞' : +v===-Infinity ? '−∞' : '–';   // nie „NaN“ oder „Infinity“ zeigen (size v0.7.58)
+const deNum = (v, d=2) => { if(!Number.isFinite(+v)) return +v===Infinity ? '∞' : +v===-Infinity ? '−∞' : '–';   // nie „NaN“ oder „Infinity“ zeigen (size v0.7.59)
   const r=(+v + Math.sign(+v)*1e-9).toFixed(d); return LANG==='en' ? r : r.replace('.', ','); };   // korrekte Rundung von Halbwerten
 const esc = v => String(v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const areaBar = ds => Math.PI*ds*ds/4;   // mm²

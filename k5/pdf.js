@@ -81,6 +81,12 @@
         v.replaceWith(cv); swaps.push([cv, v]);
       }catch(e){}
     }
+    // „ß“ in Großbuchstaben-Überschriften (text-transform:uppercase): „außen“ wird zu „AUSSEN“, ein Zeichen länger. html2canvas misst dann
+    // über das Ende des Textknotens hinaus und bricht ab (IndexSizeError). Solche Texte vorab selbst groß schreiben, danach zurücksetzen (28.12.2026)
+    const gross=[], tw=document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while(tw.nextNode()){ const n=tw.currentNode, t=n.data, u=t.toUpperCase();
+      if(u.length!==t.length && n.parentElement && getComputedStyle(n.parentElement).textTransform==='uppercase'){ gross.push([n,t]); } }
+    gross.forEach(([n,t])=>{ n.data=t.toUpperCase(); });
     const unsvg=()=>swaps.forEach(([cv,v])=>{ try{ cv.replaceWith(v); }catch(e){} });
     try{
       const pdf=new window.jspdf.jsPDF({unit:'mm', format:'a4', compress:true}), M=12, cw=210-2*M, ch=297-2*M;
@@ -107,7 +113,7 @@
       pdf.setProperties({title:name, creator:'kragr'});
       return new File([pdf.output('blob')], fileName(name), {type:'application/pdf'});
     } finally {
-      unsvg();
+      unsvg(); gross.forEach(([n,t])=>{ n.data=t; });
       el.querySelectorAll('[data-kragr-pdf-off]').forEach(e=>{ e.style.display=e.getAttribute('data-kragr-pdf-off'); e.removeAttribute('data-kragr-pdf-off'); if(!e.getAttribute('style')) e.removeAttribute('style'); });
       el.setAttribute('style', old.st); if(!old.st) el.removeAttribute('style');
       body.classList.remove('kragr-pdf'); ps.remove(); window.scrollTo(old.sx, old.sy);

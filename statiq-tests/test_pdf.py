@@ -84,6 +84,18 @@ async def main():
         await pg.evaluate("localStorage.setItem('statiq-lang','en')"); await pg.reload(); await pg.wait_for_timeout(600)
         await pg.click('.bl:nth-child(1) button.p'); await pg.wait_for_timeout(400)
         check('Englisch: „Create PDF“', await pg.locator('[data-kragr-pdf]').inner_text()=='Create PDF', await pg.locator('[data-kragr-pdf]').inner_text())
+        # U-Wert (28.12.2026, Meldung vom iPhone): „Bauteilaufbau (innen → außen)“ in Großbuchstaben hat ein Zeichen mehr (ß → SS), html2canvas brach ab
+        await pg.goto(B+'size.html'); await pg.evaluate("localStorage.setItem('statiq-lang','de')"); await pg.reload(); await pg.wait_for_timeout(900)
+        await pg.evaluate("setMat('bauph')"); await pg.wait_for_timeout(300); await pg.click('#k5-save'); await pg.fill('.kbl-in','Außenwand KS mit WDVS'); await pg.click('.kbl-ok'); await pg.wait_for_timeout(400)
+        await pg.goto(B+'projekt.html'); await pg.wait_for_timeout(600); await pg.locator('.bl',has_text='Außenwand KS').locator('button.p').first.click(); await pg.wait_for_timeout(500)
+        q="(()=>{const h=document.getElementById('report').innerHTML; return [h, /au\u00dfen/.test(document.getElementById('report').textContent)]})()"; vor=await pg.evaluate(q); dlg=[]
+        async def zu(d): dlg.append(d.message); await d.accept()
+        pg.on('dialog', zu); await pg.evaluate("window.__shared.length=0"); b=pg.locator('[data-kragr-pdf]'); await b.click()
+        await pg.wait_for_function("!document.querySelector('[data-kragr-pdf]').disabled", timeout=90000); t=await b.inner_text()
+        check('U-Wert-Bericht mit „außen“ in Großbuchstaben: PDF entsteht, keine Fehlermeldung', vor[1] and t=='PDF teilen' and not dlg, (vor[1], t, dlg))
+        await b.click(); await pg.wait_for_timeout(300); sh=await pg.evaluate("window.__shared")
+        check('U-Wert: „Außenwand KS mit WDVS.pdf“ wird geteilt', len(sh)==1 and sh[0][0][0]=='Außenwand KS mit WDVS.pdf' and sh[0][0][2]>50000, sh)
+        check('U-Wert: Bericht danach unverändert („außen“ steht wieder da)', (await pg.evaluate(q))==vor)
         await ctx.close()
         check('keine Skriptfehler', not errs, errs[:3])
         await br.close()
